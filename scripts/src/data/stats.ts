@@ -67,15 +67,20 @@ export function deriveStats(t: Telemetry, maxLanguages = 5): DerivedStats {
   };
 }
 
-const MONTHS = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'];
-
-export function monthShort(iso: string): string {
-  return MONTHS[Number(iso.slice(5, 7)) - 1] ?? '';
+/** 'YYYY-MM…' -> abreviatura del mes en el idioma de `months`. */
+export function monthShort(iso: string, months: readonly string[]): string {
+  return months[Number(iso.slice(5, 7)) - 1] ?? '';
 }
 
-export function formatDateEs(iso: string): string {
+/** 'YYYY-MM-DD' -> '31 dic 2026'. */
+export function formatDate(iso: string, months: readonly string[]): string {
   const [y, m, d] = iso.split('-');
-  return `${Number(d)} ${MONTHS[Number(m) - 1]?.toLowerCase()} ${y}`;
+  return `${Number(d)} ${months[Number(m) - 1]?.toLowerCase()} ${y}`;
 }
 
-export const fmt = (value: number): string => value.toLocaleString('es-CO');
+/** 'YYYY-MM' -> 'DIC 2026'. */
+export function formatMonth(ym: string, months: readonly string[]): string {
+  return `${monthShort(`${ym}-01`, months)} ${ym.slice(0, 4)}`;
+}
+
+export const fmt = (value: number, locale: string): string => value.toLocaleString(locale);

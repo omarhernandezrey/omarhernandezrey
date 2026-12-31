@@ -1,7 +1,7 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as simpleIcons from 'simple-icons';
-import type { Theme } from '../config/theme.ts';
+import { autoThemeCss, type Theme } from '../config/theme.ts';
 import { paths } from './paths.ts';
 import type { FontKey } from './text.ts';
 
@@ -62,6 +62,7 @@ export function svgDocument(o: DocumentOptions): string {
 
   const css = [
     faces,
+    ...(o.theme.name === 'auto' ? [autoThemeCss()] : []),
     `.d5{font-family:${DISPLAY_STACK};font-weight:500}`,
     `.d7{font-family:${DISPLAY_STACK};font-weight:700}`,
     `.m4{font-family:${MONO_STACK};font-weight:400}`,
@@ -118,6 +119,12 @@ export function hasIcon(slug: string): boolean {
   return Boolean(ICONS[`si${slug.charAt(0).toUpperCase()}${slug.slice(1)}`]);
 }
 
+/** Color de marca (hex con #) de un icono de simple-icons. */
+export function iconHex(slug: string): string {
+  const si = ICONS[`si${slug.charAt(0).toUpperCase()}${slug.slice(1)}`];
+  return si ? `#${si.hex}` : '#000000';
+}
+
 /** Icono de simple-icons (viewBox 24) reescalado y monocromo. */
 export function icon(slug: string, x: number, y: number, size: number, fill: string): string {
   const si = ICONS[`si${slug.charAt(0).toUpperCase()}${slug.slice(1)}`];
@@ -142,7 +149,7 @@ export function arrowUpRight(x: number, y: number, size: number, stroke: string)
 }
 
 /** Patrón de rejilla fina para fondos de panel. */
-export function gridPattern(id: string, size: number, stroke: string, opacity: number): string {
+export function gridPattern(id: string, size: number, stroke: string, opacity: number | string): string {
   return `<pattern id="${id}" width="${size}" height="${size}" patternUnits="userSpaceOnUse"><path d="M${size} 0H0V${size}" stroke="${stroke}" stroke-width="1" opacity="${opacity}"/></pattern>`;
 }
 
@@ -154,4 +161,89 @@ export function dataUri(file: string, mime: 'image/jpeg' | 'image/png'): string 
 /** Marca de verificación dibujada. */
 export function checkMark(x: number, y: number, size: number, stroke: string, width = 1.8): string {
   return `<path d="M${n(x)} ${n(y + size * 0.55)}L${n(x + size * 0.38)} ${n(y + size * 0.9)}L${n(x + size)} ${n(y + size * 0.1)}" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+
+/** Iconos de línea propios (rejilla de 24). */
+const GLYPHS = {
+  briefcase: 'M4 8h16v11H4zM9 8V5h6v3M4 13h16',
+  code: 'M9 8l-4 4 4 4M15 8l4 4-4 4',
+  cap: 'M2 9l10-4 10 4-10 4zM6 11v5c3 2.5 9 2.5 12 0v-5',
+  pin: 'M12 21s-6-5.2-6-10a6 6 0 1112 0c0 4.8-6 10-6 10zM12 13.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z',
+  calendar: 'M5 6h14v13H5zM5 10h14M9 4v4M15 4v4',
+} as const;
+
+export type GlyphName = keyof typeof GLYPHS;
+
+export function glyph(name: GlyphName, x: number, y: number, size: number, stroke: string, width = 1.6): string {
+  const scale = size / 24;
+  return `<path transform="translate(${n(x)} ${n(y)}) scale(${n(scale)})" d="${GLYPHS[name]}" stroke="${stroke}" stroke-width="${n(width / scale)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+
+export interface BadgeOptions {
+  /** Nombre del PNG en assets/logos; si no existe se dibujan las iniciales. */
+  readonly logo?: string;
+  readonly monogram: string;
+  readonly color: string;
+}
+
+/**
+ * Insignia cuadrada de una empresa: su logo (PNG en assets/logos) sobre
+ * blanco o, si aún no hay archivo, sus iniciales con el color de la fila.
+ */
+export function badge(t: Theme, x: number, y: number, size: number, o: BadgeOptions): string {
+  const r = n(size * 0.22);
+  const file = o.logo ? join(paths.logos, `${o.logo}.png`) : '';
+  if (file && existsSync(file)) {
+    const pad = size * 0.14;
+    return [
+      `<rect x="${n(x)}" y="${n(y)}" width="${size}" height="${size}" rx="${r}" fill="#FFFFFF" stroke="${t.line}"/>`,
+      `<image href="${dataUri(file, 'image/png')}" x="${n(x + pad)}" y="${n(y + pad)}" width="${n(size - pad * 2)}" height="${n(size - pad * 2)}" preserveAspectRatio="xMidYMid meet"/>`,
+    ].join('');
+  }
+  const font = size * 0.36;
+  return [
+    `<rect x="${n(x)}" y="${n(y)}" width="${size}" height="${size}" rx="${r}" fill="${t.panelAlt}" stroke="${t.line}"/>`,
+    `<rect x="${n(x)}" y="${n(y)}" width="${size}" height="${size}" rx="${r}" stroke="${o.color}" stroke-width="1.5" pathLength="100" stroke-dasharray="18 82" stroke-dashoffset="9"/>`,
+    text(x + size / 2, y + size / 2 + font * 0.36, o.monogram, {
+      cls: 'd7',
+      size: Math.round(font * 10) / 10,
+      fill: o.color,
+      anchor: 'middle',
+      spacing: 0.5,
+    }),
+  ].join('');
+}
+
+export interface Frame {
+  readonly defs: string;
+  readonly body: string;
+}
+
+/**
+ * Marco de panel: relleno, resplandor suave en la esquina superior izquierda
+ * y borde degradado del acento a la línea. Da profundidad sin recargar.
+ */
+export function panelFrame(t: Theme, w: number, h: number, r: number, id = 'pf'): Frame {
+  const glowR = n(Math.min(w * 0.42, 420));
+  return {
+    defs: [
+      `<linearGradient id="${id}s" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${n(Math.min(w, 520))}" y2="${n(Math.min(h, 260))}"><stop stop-color="${t.accent}" stop-opacity=".7"/><stop offset=".45" stop-color="${t.line}"/><stop offset="1" stop-color="${t.line}"/></linearGradient>`,
+      `<radialGradient id="${id}g" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="scale(${glowR})"><stop stop-color="${t.accentFill}" stop-opacity="${t.glowOpacity}"/><stop offset="1" stop-color="${t.accentFill}" stop-opacity="0"/></radialGradient>`,
+      `<clipPath id="${id}c"><rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="${r}"/></clipPath>`,
+    ].join(''),
+    body: [
+      `<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="${r}" fill="${t.panel}"/>`,
+      `<g clip-path="url(#${id}c)" opacity=".6"><rect width="${glowR}" height="${glowR}" fill="url(#${id}g)"/></g>`,
+      `<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="${r}" stroke="url(#${id}s)" stroke-width="1.5"/>`,
+    ].join(''),
+  };
+}
+
+/** Línea de pulso tipo monitor, de ancho `w`, centrada en `y`. */
+export function heartbeat(x: number, y: number, w: number, amp: number): string {
+  const u = w / 20;
+  const pts: [number, number][] = [
+    [0, 0], [6, 0], [7, -0.25], [8, 0], [8.8, 0.35], [9.6, -1], [10.5, 0.7], [11.2, 0], [13, 0], [14, -0.35], [15, 0], [20, 0],
+  ];
+  return pts.map(([px, py], i) => `${i === 0 ? 'M' : 'L'}${n(x + px * u)} ${n(y + py * amp)}`).join('');
 }

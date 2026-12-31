@@ -1,4 +1,4 @@
-export type ThemeName = 'dark' | 'light';
+export type ThemeName = 'dark' | 'light' | 'auto';
 
 export interface Theme {
   readonly name: ThemeName;
@@ -19,6 +19,14 @@ export interface Theme {
   readonly onAccent: string;
   readonly cyan: string;
   readonly orange: string;
+  /** Texto sobre barras de color (trayectoria). */
+  readonly onBar: string;
+  /** Línea del escáner de certificados. */
+  readonly beam: string;
+  /** Opacidades que cambian con el tema. */
+  readonly gridOpacity: number | string;
+  readonly glowOpacity: number | string;
+  readonly scanOpacity: number | string;
   /** Paleta categórica para series (lenguajes, leyendas). */
   readonly series: readonly string[];
 }
@@ -38,6 +46,11 @@ const dark: Theme = {
   onAccent: '#0A0D04',
   cyan: '#4ADEFF',
   orange: '#FF8A4C',
+  onBar: '#07090D',
+  beam: '#C8F135',
+  gridOpacity: 0.35,
+  glowOpacity: 0.14,
+  scanOpacity: 0.06,
   series: ['#C8F135', '#4ADEFF', '#FF8A4C', '#A594FF', '#FF6B9A', '#7C8796', '#3A4552'],
 };
 
@@ -56,7 +69,61 @@ const light: Theme = {
   onAccent: '#101317',
   cyan: '#00709F',
   orange: '#C2410C',
+  onBar: '#FFFFFF',
+  beam: '#8DB800',
+  gridOpacity: 0.5,
+  glowOpacity: 0.22,
+  scanOpacity: 0.1,
   series: ['#8DB800', '#0088BF', '#E0621F', '#7360E6', '#D93F74', '#8A919B', '#C9C7BC'],
 };
 
+/** Temas con colores fijos: un archivo por tema (vista de escritorio). */
 export const THEMES: readonly Theme[] = [dark, light];
+
+type ScalarKey = Exclude<keyof Theme, 'name' | 'series'>;
+
+const SCALARS: readonly ScalarKey[] = [
+  'bg',
+  'panel',
+  'panelAlt',
+  'line',
+  'lineSoft',
+  'ink',
+  'inkSoft',
+  'inkMute',
+  'accent',
+  'accentFill',
+  'onAccent',
+  'cyan',
+  'orange',
+  'onBar',
+  'beam',
+  'gridOpacity',
+  'glowOpacity',
+  'scanOpacity',
+];
+
+const cssName = (key: string): string => `--${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`;
+
+/**
+ * Tema adaptable: cada color es una variable CSS que el propio SVG resuelve
+ * con `prefers-color-scheme`. Un solo archivo sirve para claro y oscuro
+ * (vista móvil).
+ */
+export const AUTO_THEME: Theme = {
+  ...(Object.fromEntries(SCALARS.map((k) => [k, `var(${cssName(k)})`])) as Pick<Theme, ScalarKey>),
+  name: 'auto',
+  series: dark.series.map((_, i) => `var(--s${i})`),
+};
+
+function declarations(t: Theme): string {
+  return [
+    ...SCALARS.map((k) => `${cssName(k)}:${t[k]}`),
+    ...t.series.map((c, i) => `--s${i}:${c}`),
+  ].join(';');
+}
+
+/** Variables del tema adaptable: claro por defecto, oscuro si el sistema lo pide. */
+export function autoThemeCss(): string {
+  return `:root{${declarations(light)}}@media (prefers-color-scheme:dark){:root{${declarations(dark)}}}`;
+}
