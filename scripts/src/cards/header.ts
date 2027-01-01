@@ -1,14 +1,15 @@
-import { gridPattern, n, svgDocument, text } from '../core/svg.ts';
+/**
+ * Cabecera del perfil: terminal que se escribe sola, nombre con degradado y
+ * glitch, un «átomo» con el stack principal orbitando en 3D y cifras que
+ * ruedan como un contador.
+ */
+import type { Theme } from '../config/theme.ts';
+import { checkMark, esc, gridPattern, icon, n, svgDocument, text } from '../core/svg.ts';
 import { measure } from '../core/text.ts';
 import { fmt } from '../data/stats.ts';
 import { MOBILE_W, type CardContext } from './context.ts';
 
-const W = 1000;
-const H = 400;
-const ORBIT = { cx: 800, cy: 224, ring: 118, label: 146 } as const;
-const SWEEP_SECONDS = 6;
-
-/** Generador determinista: mismas partículas en cada build (sin ruido en git). */
+/** Generador determinista: mismo dibujo en cada build (sin ruido en git). */
 function seeded(seed: number): () => number {
   let state = seed;
   return () => {
@@ -40,22 +41,334 @@ function equalizer(x: number, baseline: number, fill: string): string {
     .join('');
 }
 
+// ---------------------------------------------------------------------------
+// Átomo: órbitas elípticas inclinadas con los iconos del stack principal.
+// ---------------------------------------------------------------------------
+
+interface Orbit {
+  readonly radius: number;
+  /** Inclinación de la elipse en grados. */
+  readonly tilt: number;
+  /** Achatamiento (1 = círculo visto de frente). */
+  readonly squash: number;
+  readonly seconds: number;
+  readonly icons: readonly string[];
+}
+
+interface AtomOptions {
+  readonly cx: number;
+  readonly cy: number;
+  readonly core: number;
+  readonly chip: number;
+  readonly orbits: readonly Orbit[];
+}
+
+function atom(t: Theme, o: AtomOptions): string {
+  const { cx, cy } = o;
+
+  const orbits = o.orbits
+    .map((orbit, oi) => {
+      const ry = orbit.radius * orbit.squash;
+      const path = `<ellipse rx="${orbit.radius}" ry="${n(ry)}" stroke="${t.line}" stroke-width="1.2"/><ellipse class="trace" style="animation-duration:${orbit.seconds}s" rx="${orbit.radius}" ry="${n(ry)}" stroke="${t.accent}" stroke-width="1.4" pathLength="100" stroke-dasharray="14 86" opacity=".8"/>`;
+
+      // Cada icono gira en el plano achatado e inclinado; las transformaciones
+      // inversas lo mantienen derecho y sin deformar.
+      const chips = orbit.icons
+        .map((slug, ii) => {
+          const delay = -((orbit.seconds / orbit.icons.length) * ii + oi * 1.3);
+          const timing = `animation-duration:${orbit.seconds}s;animation-delay:${n(delay)}s`;
+          const size = o.chip * 0.95;
+          return [
+            `<g class="orb" style="${timing}">`,
+            `<g transform="translate(${orbit.radius} 0)">`,
+            `<g class="unorb" style="${timing}">`,
+            `<g transform="scale(1 ${n(1 / orbit.squash)}) rotate(${-orbit.tilt})">`,
+            `<g class="depth" style="${timing}">`,
+            `<circle r="${o.chip}" fill="${t.panelAlt}" stroke="${t.accent}" stroke-width="1.3"/>`,
+            icon(slug, -size / 2, -size / 2, size, t.ink),
+            `</g></g></g></g></g>`,
+          ].join('');
+        })
+        .join('');
+
+      return `<g transform="translate(${cx} ${cy}) rotate(${orbit.tilt})">${path}<g transform="scale(1 ${orbit.squash})">${chips}</g></g>`;
+    })
+    .join('');
+
+  // Núcleo: esfera con meridianos que giran.
+  const r = o.core;
+  const meridians = [0, 1, 2]
+    .map(
+      (i) =>
+        `<ellipse class="meridian" style="animation-delay:${n(-i * 1.6)}s" cx="${cx}" cy="${cy}" rx="${r}" ry="${r}" stroke="${t.accent}" stroke-width="1" opacity=".45"/>`,
+    )
+    .join('');
+  const core = [
+    `<circle class="halo" cx="${cx}" cy="${cy}" r="${r}" stroke="${t.accent}" stroke-width="1.5"/>`,
+    `<circle class="halo" style="animation-delay:1.5s" cx="${cx}" cy="${cy}" r="${r}" stroke="${t.accent}" stroke-width="1.5"/>`,
+    `<circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#coreFill)"/>`,
+    meridians,
+    `<ellipse cx="${cx}" cy="${cy}" rx="${r}" ry="${n(r * 0.34)}" stroke="${t.accent}" stroke-width="1" opacity=".35"/>`,
+    `<circle cx="${cx}" cy="${cy}" r="${r}" stroke="${t.accent}" stroke-width="1.6"/>`,
+    `<rect x="${n(cx - r * 0.62)}" y="${n(cy - r * 0.3)}" width="${n(r * 1.24)}" height="${n(r * 0.6)}" rx="${n(r * 0.3)}" fill="${t.panel}" opacity=".82"/>`,
+    text(cx, cy + r * 0.15, 'OHR', { cls: 'd7', size: Math.round(r * 0.42), fill: t.ink, anchor: 'middle', spacing: 1 }),
+  ].join('');
+
+  return `<circle cx="${cx}" cy="${cy}" r="${n(o.orbits[0]!.radius * GLOW)}" fill="url(#atomGlow)"/>${orbits}${core}`;
+}
+
+/** Radio del resplandor respecto a la órbita mayor. */
+const GLOW = 1.5;
+
+function atomDefs(t: Theme, cx: number, cy: number, orbitRadius: number): string {
+  const glow = n(orbitRadius * GLOW);
+  return [
+    `<radialGradient id="atomGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(${cx} ${cy}) scale(${glow})"><stop stop-color="${t.accentFill}" stop-opacity="${t.glowOpacity}"/><stop offset="1" stop-color="${t.accentFill}" stop-opacity="0"/></radialGradient>`,
+    `<radialGradient id="coreFill" cx=".35" cy=".3" r=".9"><stop stop-color="${t.panelAlt}"/><stop offset="1" stop-color="${t.panel}"/></radialGradient>`,
+  ].join('');
+}
+
+const ATOM_CSS = `
+.orb{animation:spin 14s linear infinite}
+.unorb{animation:spin 14s linear infinite reverse}
+@keyframes spin{to{transform:rotate(360deg)}}
+.depth{transform-box:fill-box;transform-origin:center;animation:depth 14s linear infinite}
+@keyframes depth{0%{opacity:.78;transform:scale(.96)}25%{opacity:1;transform:scale(1.14)}50%{opacity:.78;transform:scale(.96)}75%{opacity:.42;transform:scale(.78)}100%{opacity:.78;transform:scale(.96)}}
+.trace{animation:trace 14s linear infinite}
+@keyframes trace{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+.meridian{transform-box:fill-box;transform-origin:center;animation:meridian 4.8s ease-in-out infinite alternate}
+@keyframes meridian{from{transform:scaleX(1)}to{transform:scaleX(-1)}}
+.halo{transform-box:fill-box;transform-origin:center;animation:halo 3s ease-out infinite}
+@keyframes halo{from{transform:scale(1);opacity:.8}to{transform:scale(2.1);opacity:0}}`;
+
+// ---------------------------------------------------------------------------
+// Contador: cada dígito rueda hasta su valor final.
+// ---------------------------------------------------------------------------
+
+interface OdometerResult {
+  readonly svg: string;
+  readonly width: number;
+  /** Dígitos usados: para generar solo los keyframes necesarios. */
+  readonly steps: ReadonlySet<number>;
+}
+
+function odometer(id: string, x: number, baseline: number, value: string, size: number, fill: string, delay: number): OdometerResult {
+  const lineH = Math.round(size * 1.15);
+  const cell = Math.max(...'0123456789'.split('').map((d) => measure(d, 'display-700', size)));
+  const steps = new Set<number>();
+  let cx = x;
+  let digitIndex = 0;
+  const out = [...value].map((ch) => {
+    if (!/\d/.test(ch)) {
+      const w = measure(ch, 'display-700', size);
+      const glyph = text(cx, baseline, ch, { cls: 'd7', size, fill });
+      cx += w;
+      return glyph;
+    }
+    // Pila 0‥9 y luego 0‥d; el último (el valor real) queda en la línea base,
+    // así sin animación se lee la cifra correcta.
+    const d = Number(ch);
+    const seq = [...Array.from({ length: 10 }, (_, i) => i), ...Array.from({ length: d + 1 }, (_, i) => i)];
+    steps.add(seq.length - 1);
+    const stack = seq
+      .map((digit, i) =>
+        text(cx + cell / 2, baseline - (seq.length - 1 - i) * lineH, String(digit), { cls: 'd7', size, fill, anchor: 'middle' }),
+      )
+      .join('');
+    const column = `<g class="od od${seq.length - 1}" style="animation-delay:${n(delay + digitIndex * 0.12)}s">${stack}</g>`;
+    cx += cell;
+    digitIndex += 1;
+    return column;
+  });
+  const width = cx - x;
+  const clip = `<clipPath id="${id}"><rect x="${n(x - 2)}" y="${n(baseline - size * 0.86)}" width="${n(width + 4)}" height="${n(size * 1.1)}"/></clipPath>`;
+  return { svg: `${clip}<g clip-path="url(#${id})">${out.join('')}</g>`, width, steps };
+}
+
+function odometerCss(size: number, steps: ReadonlySet<number>): string {
+  const lineH = Math.round(size * 1.15);
+  return [
+    `.od{animation-duration:2s;animation-timing-function:cubic-bezier(.16,.84,.24,1);animation-fill-mode:both}`,
+    ...[...steps].map((k) => `.od${k}{animation-name:od${k}}@keyframes od${k}{from{transform:translateY(${k * lineH}px)}}`),
+  ].join('\n');
+}
+
+// ---------------------------------------------------------------------------
+// Fichas de cifras con adorno propio.
+// ---------------------------------------------------------------------------
+
+type Adorn = 'spark' | 'check' | 'gauge' | 'langs';
+
+interface Kpi {
+  readonly label: string;
+  readonly value: string;
+  readonly adorn: Adorn;
+}
+
+function kpis({ profile: p, ui, stats }: CardContext): Kpi[] {
+  return [
+    { label: ui.header.contributions, value: fmt(stats.total, ui.locale), adorn: 'spark' },
+    { label: ui.header.tests, value: fmt(p.automatedTests, ui.locale), adorn: 'check' },
+    { label: ui.header.seo, value: '100/100', adorn: 'gauge' },
+    { label: ui.telemetry.publicRepos, value: fmt(stats.publicRepos, ui.locale), adorn: 'langs' },
+  ];
+}
+
+function adornment(kind: Adorn, ctx: CardContext, right: number, cy: number, room: number): string {
+  if (room < 30) return '';
+  const { theme: t, stats } = ctx;
+  switch (kind) {
+    case 'spark': {
+      const w = Math.min(62, room);
+      const h = 22;
+      const weeks = stats.weekly.slice(-26);
+      const max = Math.max(1, ...weeks);
+      const pts = weeks.map((v, i) => `${n(right - w + (i / (weeks.length - 1)) * w)},${n(cy + h / 2 - (v / max) * h)}`);
+      const last = pts.at(-1)?.split(',') ?? ['0', '0'];
+      return `<polyline class="draw" points="${pts.join(' ')}" stroke="${t.accent}" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" pathLength="100" stroke-dasharray="100"/><circle class="blink" cx="${last[0]}" cy="${last[1]}" r="2.5" fill="${t.accentFill}"/>`;
+    }
+    case 'check':
+      return `<circle cx="${right - 13}" cy="${cy}" r="13" fill="${t.accentFill}"/>${checkMark(right - 19.5, cy - 6, 12, t.onAccent, 2.2)}<circle class="halo" cx="${right - 13}" cy="${cy}" r="13" stroke="${t.accent}" stroke-width="1.2"/>`;
+    case 'gauge':
+      return `<circle cx="${right - 13}" cy="${cy}" r="12" stroke="${t.line}" stroke-width="3"/><circle class="draw" cx="${right - 13}" cy="${cy}" r="12" stroke="${t.accent}" stroke-width="3" stroke-linecap="round" pathLength="100" stroke-dasharray="100" transform="rotate(-90 ${right - 13} ${cy})"/>`;
+    case 'langs': {
+      const w = Math.min(62, room);
+      const total = stats.languages.reduce((s, l) => s + l.count, 0) || 1;
+      let x = right - w;
+      return stats.languages
+        .map((l, i) => {
+          const seg = (w * l.count) / total;
+          const out = `<rect class="seg" style="animation-delay:${n(2 + i * 0.1)}s" x="${n(x)}" y="${cy - 4}" width="${n(Math.max(0, seg - 1.5))}" height="8" rx="2" fill="${t.series[i % t.series.length]}"/>`;
+          x += seg;
+          return out;
+        })
+        .join('');
+    }
+  }
+}
+
+interface TileBox {
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+}
+
+function kpiTile(ctx: CardContext, k: Kpi, i: number, box: TileBox, size: number): { svg: string; steps: ReadonlySet<number> } {
+  const { theme: t } = ctx;
+  const { x, y, w, h } = box;
+  const od = odometer(`kpi${i}`, x + 16, y + h - 16, k.value, size, i === 0 ? t.accent : t.ink, 1.2 + i * 0.25);
+  const room = w - 32 - od.width - 12;
+  return {
+    steps: od.steps,
+    svg: [
+      `<g class="tile" style="animation-delay:${n(0.9 + i * 0.14)}s">`,
+      `<rect x="${n(x)}" y="${y}" width="${n(w)}" height="${h}" rx="12" fill="${t.panelAlt}" fill-opacity=".78" stroke="${t.line}"/>`,
+      `<path d="M${n(x + 12)} ${y}H${n(x + 44)}" stroke="${t.accent}" stroke-width="2" stroke-linecap="round"/>`,
+      text(x + 16, y + 23, k.label.toUpperCase(), { cls: 'm7', size: 9.5, fill: t.inkMute, spacing: measure(k.label, 'mono-700', 9.5, 1.2) > w - 32 ? 0.5 : 1.2 }),
+      od.svg,
+      adornment(k.adorn, ctx, x + w - 16, y + h - 27, room),
+      '</g>',
+    ].join(''),
+  };
+}
+
+const TILE_CSS = `
+.tile{animation:tile .7s cubic-bezier(.2,.7,.2,1) both}
+@keyframes tile{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.draw{animation:draw 1.8s cubic-bezier(.3,.7,.2,1) 1.6s both}
+@keyframes draw{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+.seg{transform-box:fill-box;transform-origin:0 50%;animation:seg .7s cubic-bezier(.2,.7,.2,1) both}
+@keyframes seg{from{transform:scaleX(0)}to{transform:scaleX(1)}}`;
+
+// ---------------------------------------------------------------------------
+// Nombre: degradado, eco en contorno, glitch ocasional y destello.
+// ---------------------------------------------------------------------------
+
+function nameBlock(t: Theme, first: string, last: string, x: number, y1: number, y2: number, size: number, spacing: number): { svg: string; defs: string; css: string; width: number } {
+  const width = measure(last, 'display-700', size, spacing);
+  const line = (fill: string, extra = ''): string =>
+    `${text(x, y1, first, { cls: 'd7', size, fill, spacing, extra })}${text(x, y2, last, { cls: 'd7', size, fill, spacing, extra })}`;
+  const top = y1 - size * 0.86;
+  const height = y2 - top + size * 0.14;
+  return {
+    width,
+    defs: [
+      `<clipPath id="nameClip">${line('#000')}</clipPath>`,
+      `<linearGradient id="nameGrad" gradientUnits="userSpaceOnUse" x1="${x}" y1="${n(top)}" x2="${n(x + width)}" y2="${n(y2)}"><stop stop-color="${t.ink}"/><stop offset=".58" stop-color="${t.ink}"/><stop offset="1" stop-color="${t.accent}"/></linearGradient>`,
+      `<linearGradient id="sheenGrad" x1="0" y1="0" x2="1" y2="0"><stop stop-color="${t.accentFill}" stop-opacity="0"/><stop offset=".5" stop-color="${t.accentFill}" stop-opacity=".95"/><stop offset="1" stop-color="${t.accentFill}" stop-opacity="0"/></linearGradient>`,
+    ].join(''),
+    svg: [
+      `<g class="rise">`,
+      `<g transform="translate(4 4)" opacity=".32">${line('none', `stroke="${t.accent}" stroke-width="1"`)}</g>`,
+      `<g class="glitch g1">${line(t.cyan)}</g>`,
+      `<g class="glitch g2">${line(t.orange)}</g>`,
+      line('url(#nameGrad)'),
+      `</g>`,
+      `<g clip-path="url(#nameClip)"><rect class="sheen" x="${n(x - 190)}" y="${n(top)}" width="130" height="${n(height)}" fill="url(#sheenGrad)"/></g>`,
+      `<rect class="wipe" x="${n(x - 4)}" y="${n(top)}" width="${n(width + 12)}" height="${n(height)}" fill="${t.accentFill}"/>`,
+    ].join(''),
+    css: `
+.rise{animation:rise .8s cubic-bezier(.2,.7,.2,1) .9s both}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.wipe{transform-box:fill-box;transform:scaleX(0);animation:wipe 1.3s cubic-bezier(.7,0,.2,1) .4s both}
+@keyframes wipe{0%{transform:scaleX(0);transform-origin:0 0}49%{transform:scaleX(1);transform-origin:0 0}51%{transform:scaleX(1);transform-origin:100% 0}100%{transform:scaleX(0);transform-origin:100% 0}}
+.sheen{animation:sheen 7s cubic-bezier(.5,0,.3,1) 3s infinite}
+@keyframes sheen{0%{transform:translateX(0) skewX(-18deg)}38%,100%{transform:translateX(${n(width + 380)}px) skewX(-18deg)}}
+.glitch{opacity:0;animation:glitch 6.5s steps(1,end) 3.5s infinite}
+.g2{animation-name:glitch2}
+@keyframes glitch{0%,91%{opacity:0;transform:none}92%{opacity:.85;transform:translate(-5px,1px)}94%{opacity:.85;transform:translate(4px,-1px)}96%{opacity:.6;transform:translate(-2px,0)}97%,100%{opacity:0;transform:none}}
+@keyframes glitch2{0%,91%{opacity:0;transform:none}92%{opacity:.8;transform:translate(5px,-1px)}94%{opacity:.8;transform:translate(-4px,2px)}96%{opacity:.5;transform:translate(3px,0)}97%,100%{opacity:0;transform:none}}`,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Terminal: cada línea se escribe carácter a carácter.
+// ---------------------------------------------------------------------------
+
+function typed(x: number, y: number, content: string, size: number, fill: string, start: number, perChar: number): string {
+  const spans = [...content]
+    .map((ch, i) => `<tspan class="ch" style="animation-delay:${n(start + i * perChar)}s">${esc(ch)}</tspan>`)
+    .join('');
+  return `<text x="${n(x)}" y="${n(y)}" class="m4" font-size="${size}" fill="${fill}" xml:space="preserve">${spans}</text>`;
+}
+
 const FX_CSS = `
 .mote{opacity:0;animation:mote 9s linear infinite}
 @keyframes mote{0%{transform:translateY(0);opacity:0}15%{opacity:.75}85%{opacity:.35}100%{transform:translateY(-70px);opacity:0}}
 .eq{transform-box:fill-box;transform-origin:50% 100%;animation:eq 1.1s ease-in-out infinite alternate}
 @keyframes eq{from{transform:scaleY(.3)}to{transform:scaleY(1)}}
-.kpi{animation:kpi .7s cubic-bezier(.2,.7,.2,1) both}
-@keyframes kpi{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}`;
+.blink{animation:blink 1.6s steps(2,start) infinite}
+.caret{animation:blink 1s steps(2,start) infinite}
+@keyframes blink{to{visibility:hidden}}
+.ch{animation:ch .03s linear both}
+@keyframes ch{from{fill-opacity:0}}
+.tag{animation:tagin .3s ease-out both}
+@keyframes tagin{from{opacity:0}}
+.drift{animation:drift 16s ease-in-out infinite alternate}
+@keyframes drift{from{transform:translate(0,0)}to{transform:translate(60px,-26px)}}`;
+
+function coreIcons(ctx: CardContext): string[] {
+  return ctx.profile.stack.flatMap((row) => row.items.filter((item) => item.core && item.icon).map((item) => item.icon as string));
+}
+
+/** Reparte los iconos del stack principal entre las órbitas. */
+function orbitsFor(icons: readonly string[], big: number, small: number): Orbit[] {
+  const third = Math.ceil(icons.length / 3);
+  return [
+    { radius: big, tilt: -30, squash: 0.36, seconds: 15, icons: icons.slice(0, third) },
+    { radius: big, tilt: 30, squash: 0.36, seconds: 19, icons: icons.slice(third, third * 2) },
+    { radius: small, tilt: 90, squash: 0.42, seconds: 12, icons: icons.slice(third * 2) },
+  ];
+}
 
 export function renderHeader(ctx: CardContext): string {
   if (ctx.vp === 'mobile') return renderHeaderMobile(ctx);
-  const { theme: t, profile: p, ui, stats, buildDate } = ctx;
-  const kpis = [
-    { value: fmt(stats.total, ui.locale), label: ui.header.contributions },
-    { value: fmt(p.automatedTests, ui.locale), label: ui.header.tests },
-    { value: '100/100', label: ui.header.seo },
-  ];
+  const { theme: t, profile: p, ui, buildDate } = ctx;
+  const W = 1000;
+  const H = 478;
+  const PAD = 40;
+  const scene = { cx: 800, cy: 214 } as const;
 
   // --- Barra superior ---------------------------------------------------
   const location = `${p.location.city} · ${p.location.tz} · ${p.location.coords}`;
@@ -64,165 +377,95 @@ export function renderHeader(ctx: CardContext): string {
     `<circle class="blink" cx="48" cy="32" r="4" fill="${t.accentFill}"/>`,
     text(60, 36, ui.header.online, { cls: 'm7', size: 11, fill: t.accent, spacing: 1.6 }),
     text(60 + measure(ui.header.online, 'mono-700', 11, 1.6) + 16, 36, location, { cls: 'm4', size: 11, fill: t.inkMute, spacing: 0.6 }),
-    text(W - 40, 36, buildLabel, {
-      cls: 'm4',
-      size: 11,
-      fill: t.inkMute,
-      anchor: 'end',
-      spacing: 0.6,
-    }),
-    equalizer(W - 40 - measure(buildLabel, 'mono-400', 11, 0.6) - 38, 38, t.accentFill),
-    `<path d="M24 56H${W - 24}" stroke="${t.line}"/>`,
+    text(W - PAD, 36, buildLabel, { cls: 'm4', size: 11, fill: t.inkMute, anchor: 'end', spacing: 0.6 }),
+    equalizer(W - PAD - measure(buildLabel, 'mono-400', 11, 0.6) - 38, 38, t.accentFill),
+    `<path d="M24 54H${W - 24}" stroke="${t.line}"/>`,
   ].join('');
 
-  // --- Secuencia de arranque -------------------------------------------
+  // --- Terminal ---------------------------------------------------------
+  const term = { x: PAD, y: 70, w: 540, h: 134 } as const;
   const tagColor: Record<string, string> = { run: t.cyan, ok: t.accent, live: t.orange };
-  const boot = p.boot
+  const tagW = measure('[live] ', 'mono-700', 12);
+  let clock = 0.5;
+  const lines = p.boot
     .map((line, i) => {
-      const y = 90 + i * 21;
+      const y = term.y + 50 + i * 18.5;
       const tag = `[${line.tag.padStart(3, ' ').padEnd(4, ' ')}]`;
-      return `<g class="boot" style="animation-delay:${n(0.25 + i * 0.32)}s">${text(48, y, tag, {
-        cls: 'm7',
-        size: 12,
-        fill: tagColor[line.tag] ?? t.inkSoft,
-      })}${text(104, y, line.text, { cls: 'm4', size: 12.5, fill: t.inkSoft })}</g>`;
+      const start = clock;
+      clock += 0.18 + [...line.text].length * 0.016 + 0.22;
+      return `<g class="tag" style="animation-delay:${n(start)}s">${text(term.x + 18, y, tag, { cls: 'm7', size: 12, fill: tagColor[line.tag] ?? t.inkSoft })}</g>${typed(term.x + 18 + tagW, y, line.text, 12.5, t.inkSoft, start + 0.18, 0.016)}`;
     })
     .join('');
-  const lastBootY = 90 + (p.boot.length - 1) * 21;
-  const cursorX = 104 + measure(p.boot.at(-1)?.text ?? '', 'mono-400', 12.5) + 6;
-  const cursor = `<rect class="caret" x="${n(cursorX)}" y="${lastBootY - 11}" width="8" height="14" fill="${t.accentFill}"/>`;
+  const lastLine = p.boot.at(-1)?.text ?? '';
+  const caretX = term.x + 18 + tagW + measure(lastLine, 'mono-400', 12.5) + 6;
+  const caretY = term.y + 50 + (p.boot.length - 1) * 18.5;
+  const terminal = [
+    `<rect x="${term.x}" y="${term.y}" width="${term.w}" height="${term.h}" rx="12" fill="${t.panelAlt}" fill-opacity=".72" stroke="${t.line}"/>`,
+    `<path d="M${term.x} ${term.y + 26}H${term.x + term.w}" stroke="${t.line}"/>`,
+    `<circle cx="${term.x + 18}" cy="${term.y + 13}" r="4" fill="${t.orange}"/><circle cx="${term.x + 32}" cy="${term.y + 13}" r="4" fill="${t.accentFill}"/><circle cx="${term.x + 46}" cy="${term.y + 13}" r="4" fill="${t.cyan}"/>`,
+    text(term.x + 66, term.y + 17, ui.header.terminal, { cls: 'm4', size: 10.5, fill: t.inkMute, spacing: 0.4 }),
+    text(term.x + term.w - 16, term.y + 17, 'zsh', { cls: 'm4', size: 10.5, fill: t.inkMute, anchor: 'end' }),
+    lines,
+    `<g class="tag" style="animation-delay:${n(clock)}s"><rect class="caret" x="${n(caretX)}" y="${n(caretY - 11)}" width="8" height="14" fill="${t.accentFill}"/></g>`,
+  ].join('');
 
   // --- Nombre y rol ------------------------------------------------------
-  const nameSize = 60;
-  const lastWidth = measure(p.name.last, 'display-700', nameSize, -1.5);
-  const name = [
-    `<g class="rise" style="animation-delay:1.7s">`,
-    text(44, 252, p.name.first, { cls: 'd7', size: nameSize, fill: t.ink, spacing: -1.5 }),
-    text(44, 312, p.name.last, { cls: 'd7', size: nameSize, fill: t.ink, spacing: -1.5 }),
-    `</g>`,
-    `<g clip-path="url(#nameClip)"><rect class="sheen" x="-150" y="196" width="120" height="130" fill="url(#sheenGrad)"/></g>`,
-    `<rect class="wipe" x="40" y="200" width="${n(lastWidth + 12)}" height="124" fill="${t.accentFill}"/>`,
-    `<rect x="44" y="326" width="56" height="4" fill="${t.accentFill}"/>`,
-    text(112, 332, p.role, { cls: 'd5', size: 18, fill: t.inkSoft }),
+  const name = nameBlock(t, p.name.first, p.name.last, PAD + 2, 268, 328, 62, -1.6);
+  const role = [
+    `<rect x="${PAD + 4}" y="352" width="56" height="4" rx="2" fill="${t.accentFill}"/>`,
+    text(PAD + 72, 359, p.role, { cls: 'd5', size: 18.5, fill: t.inkSoft }),
   ].join('');
 
-  // --- KPIs inferiores ---------------------------------------------------
-  let kx = 44;
-  const kpiRow = kpis
-    .map((k, ki) => {
-      const vw = measure(k.value, 'display-700', 18);
-      const lw = measure(k.label, 'mono-400', 11);
-      const out = `<g class="kpi" style="animation-delay:${n(2.4 + ki * 0.18)}s">${text(kx, 372, k.value, { cls: 'd7', size: 18, fill: t.accent })}${text(kx + vw + 8, 371, k.label, {
-        cls: 'm4',
-        size: 11,
-        fill: t.inkMute,
-      })}</g>`;
-      kx += vw + 8 + lw + 28;
-      return out;
+  // --- Átomo -------------------------------------------------------------
+  const orbits = orbitsFor(coreIcons(ctx), 158, 106);
+  const legend = p.orbit.join('  ·  ');
+  const sceneOut = [
+    atom(t, { cx: scene.cx, cy: scene.cy, core: 36, chip: 19, orbits }),
+    text(scene.cx, 352, legend, { cls: 'm7', size: 10.5, fill: t.inkMute, anchor: 'middle', spacing: 1.6 }),
+  ].join('');
+
+  // --- Cifras ------------------------------------------------------------
+  const gap = 14;
+  const tileW = (W - PAD * 2 - gap * 3) / 4;
+  const steps = new Set<number>();
+  const tiles = kpis(ctx)
+    .map((k, i) => {
+      const tile = kpiTile(ctx, k, i, { x: PAD + i * (tileW + gap), y: 384, w: tileW, h: 72 }, 30);
+      tile.steps.forEach((s) => steps.add(s));
+      return tile.svg;
     })
     .join('');
 
-  // --- Radar orbital -----------------------------------------------------
-  const { cx, cy, ring, label } = ORBIT;
-  const nodes = p.orbit
-    .map((lbl, i) => {
-      const deg = (360 / p.orbit.length) * i;
-      const rad = ((deg - 90) * Math.PI) / 180;
-      const nx = cx + Math.cos(rad) * ring;
-      const ny = cy + Math.sin(rad) * ring;
-      const lx = cx + Math.cos(rad) * label;
-      const ly = cy + Math.sin(rad) * label;
-      const delay = (deg / 360) * SWEEP_SECONDS;
-      return `<g class="ping" style="animation-delay:${n(delay)}s"><circle cx="${n(nx)}" cy="${n(ny)}" r="5" fill="${t.panel}" stroke="${t.accent}" stroke-width="1.5"/><circle cx="${n(nx)}" cy="${n(ny)}" r="2" fill="${t.accentFill}"/>${text(lx, ly + 4, lbl, {
-        cls: 'm7',
-        size: 11,
-        fill: t.ink,
-        anchor: 'middle',
-        spacing: 1.4,
-      })}</g>`;
-    })
-    .join('');
-
-  const ticks = Array.from({ length: 72 }, (_, i) => {
-    const a = (i * 5 * Math.PI) / 180;
-    const r1 = ring + 8;
-    const r2 = ring + (i % 6 === 0 ? 16 : 12);
-    return `M${n(cx + Math.cos(a) * r1)} ${n(cy + Math.sin(a) * r1)}L${n(cx + Math.cos(a) * r2)} ${n(cy + Math.sin(a) * r2)}`;
-  }).join('');
-
-  // Cuña de barrido: trailing de -140° a -90° (línea guía arriba, gira en sentido horario).
-  const polar = (deg: number) => {
-    const r = (deg * Math.PI) / 180;
-    return { x: cx + Math.cos(r) * ring, y: cy + Math.sin(r) * ring };
-  };
-  const wedgeFrom = polar(-140);
-  const wedgeTo = polar(-90);
-
-  const radar = [
-    `<circle cx="${cx}" cy="${cy}" r="${ring}" stroke="${t.line}" stroke-width="1"/>`,
-    `<path d="${ticks}" stroke="${t.inkMute}" stroke-width="1" opacity=".55"/>`,
-    `<circle cx="${cx}" cy="${cy}" r="${ring * 0.66}" stroke="${t.lineSoft}" stroke-width="1"/>`,
-    `<circle class="spin-rev" cx="${cx}" cy="${cy}" r="${ring * 0.4}" stroke="${t.accent}" stroke-width="1.2" stroke-dasharray="3 7" opacity=".9"/>`,
-    `<path d="M${cx - ring} ${cy}H${cx + ring}M${cx} ${cy - ring}V${cy + ring}" stroke="${t.lineSoft}"/>`,
-    // Barrido: arranca apuntando arriba (-90°) para sincronizar con los nodos.
-    `<g class="sweep"><path d="M${cx} ${cy}L${n(wedgeFrom.x)} ${n(wedgeFrom.y)}A${ring} ${ring} 0 0 1 ${n(wedgeTo.x)} ${n(wedgeTo.y)}Z" fill="url(#sweepGrad)"/><path d="M${cx} ${cy}L${cx} ${cy - ring}" stroke="${t.accent}" stroke-width="1.5"/></g>`,
-    nodes,
-    `<g class="sat"><circle cx="${n(cx + ring * 0.66)}" cy="${cy}" r="3" fill="${t.cyan}"/></g>`,
-    `<g class="sat sat2"><circle cx="${cx}" cy="${n(cy - ring * 0.4)}" r="2.5" fill="${t.orange}"/></g>`,
-    `<circle class="core" cx="${cx}" cy="${cy}" r="30" stroke="${t.accent}" stroke-width="1.5"/>`,
-    `<circle cx="${cx}" cy="${cy}" r="30" fill="${t.panelAlt}" stroke="${t.accent}" stroke-width="1.5"/>`,
-    text(cx, cy + 6, 'OHR', { cls: 'd7', size: 17, fill: t.ink, anchor: 'middle', spacing: 1 }),
-  ].join('');
-
-  const css = `
-.blink{animation:blink 1.6s steps(2,start) infinite}
-.caret{animation:blink 1s steps(2,start) infinite}
-@keyframes blink{to{visibility:hidden}}
-.boot{animation:boot .5s cubic-bezier(.2,.7,.2,1) both}
-@keyframes boot{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
-.rise{animation:rise .8s cubic-bezier(.2,.7,.2,1) both}
-@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-.wipe{transform-box:fill-box;transform:scaleX(0);animation:wipe 1.3s cubic-bezier(.7,0,.2,1) 1.2s both}
-@keyframes wipe{0%{transform:scaleX(0);transform-origin:0 0}49%{transform:scaleX(1);transform-origin:0 0}51%{transform:scaleX(1);transform-origin:100% 0}100%{transform:scaleX(0);transform-origin:100% 0}}
-.sweep{transform-origin:${cx}px ${cy}px;animation:spin ${SWEEP_SECONDS}s linear infinite}
-.spin-rev{transform-origin:${cx}px ${cy}px;animation:spin 24s linear infinite reverse}
-@keyframes spin{to{transform:rotate(360deg)}}
-.ping{animation:ping ${SWEEP_SECONDS}s ease-out infinite}
-@keyframes ping{0%{opacity:1}6%{opacity:1}30%{opacity:.45}100%{opacity:.45}}
+  const css = `${name.css}${ATOM_CSS}${TILE_CSS}${FX_CSS}
+${odometerCss(30, steps)}
 .scan{animation:scan 7s linear infinite}
-@keyframes scan{from{transform:translateY(-120px)}to{transform:translateY(${H + 40}px)}}
-.sat{transform-origin:${cx}px ${cy}px;animation:spin 11s linear infinite}
-.sat2{animation-duration:7s;animation-direction:reverse}
-.core{transform-box:fill-box;transform-origin:center;animation:core 3s ease-out infinite}
-@keyframes core{from{transform:scale(1);opacity:.8}to{transform:scale(1.9);opacity:0}}
-.sheen{animation:sheen 7s cubic-bezier(.5,0,.3,1) 3.4s infinite}
-@keyframes sheen{0%{transform:translateX(0) skewX(-18deg)}38%,100%{transform:translateX(${n(lastWidth + 320)}px) skewX(-18deg)}}${FX_CSS}`;
+@keyframes scan{from{transform:translateY(-120px)}to{transform:translateY(${H + 40}px)}}`;
 
   const defs = [
-    `<clipPath id="nameClip">${text(44, 252, p.name.first, { cls: 'd7', size: nameSize, fill: '#000', spacing: -1.5 })}${text(44, 312, p.name.last, { cls: 'd7', size: nameSize, fill: '#000', spacing: -1.5 })}</clipPath>`,
-    `<linearGradient id="sheenGrad" x1="0" y1="0" x2="1" y2="0"><stop stop-color="${t.accentFill}" stop-opacity="0"/><stop offset=".5" stop-color="${t.accentFill}" stop-opacity=".95"/><stop offset="1" stop-color="${t.accentFill}" stop-opacity="0"/></linearGradient>`,
+    name.defs,
+    atomDefs(t, scene.cx, scene.cy, 158),
     gridPattern('grid', 24, t.line, t.gridOpacity),
-    `<radialGradient id="glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(${cx} ${cy}) scale(300)"><stop stop-color="${t.accentFill}" stop-opacity="${t.glowOpacity}"/><stop offset="1" stop-color="${t.accentFill}" stop-opacity="0"/></radialGradient>`,
-    `<linearGradient id="sweepGrad" gradientUnits="userSpaceOnUse" x1="${n(cx - ring * 0.8)}" y1="${cy}" x2="${cx}" y2="${cy}"><stop stop-color="${t.accentFill}" stop-opacity="0"/><stop offset="1" stop-color="${t.accentFill}" stop-opacity=".28"/></linearGradient>`,
+    `<radialGradient id="aura2" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(120 430) scale(360)"><stop stop-color="${t.cyan}" stop-opacity=".1"/><stop offset="1" stop-color="${t.cyan}" stop-opacity="0"/></radialGradient>`,
     `<linearGradient id="scanGrad" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${t.accentFill}" stop-opacity="0"/><stop offset=".5" stop-color="${t.accentFill}" stop-opacity="${t.scanOpacity}"/><stop offset="1" stop-color="${t.accentFill}" stop-opacity="0"/></linearGradient>`,
-    `<clipPath id="panel"><rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="20"/></clipPath>`,
+    `<linearGradient id="rim" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${W}" y2="${H}"><stop stop-color="${t.accent}" stop-opacity=".75"/><stop offset=".3" stop-color="${t.line}"/><stop offset=".75" stop-color="${t.line}"/><stop offset="1" stop-color="${t.cyan}" stop-opacity=".6"/></linearGradient>`,
+    `<clipPath id="panel"><rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="22"/></clipPath>`,
   ].join('');
 
   const body = [
-    `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="20" fill="${t.panel}"/>`,
+    `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="22" fill="${t.panel}"/>`,
     `<g clip-path="url(#panel)">`,
     `<rect width="${W}" height="${H}" fill="url(#grid)"/>`,
-    `<rect width="${W}" height="${H}" fill="url(#glow)"/>`,
+    `<rect class="drift" x="-240" y="70" width="720" height="720" fill="url(#aura2)"/>`,
     `<rect class="scan" x="0" y="0" width="${W}" height="110" fill="url(#scanGrad)"/>`,
-    particles(16, W, H, t.accentFill, 7),
+    particles(18, W, H, t.accentFill, 7),
     `</g>`,
-    `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="20" stroke="${t.line}" stroke-width="1.5"/>`,
+    `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="22" stroke="url(#rim)" stroke-width="1.5"/>`,
     topBar,
-    boot,
-    cursor,
-    name,
-    kpiRow,
-    radar,
+    sceneOut,
+    terminal,
+    name.svg,
+    role,
+    tiles,
   ].join('\n');
 
   return svgDocument({
@@ -238,134 +481,75 @@ export function renderHeader(ctx: CardContext): string {
   });
 }
 
-/** Cabecera para teléfono: una columna, nombre grande y KPIs en tres celdas. */
-function renderHeaderMobile({ theme: t, profile: p, ui, stats }: CardContext): string {
+/** Cabecera para teléfono: átomo arriba, nombre grande y cifras en 2 × 2. */
+function renderHeaderMobile(ctx: CardContext): string {
+  const { theme: t, profile: p, ui } = ctx;
   const MW = MOBILE_W;
-  const MH = 452;
   const PAD = 22;
-  const orbit = { cx: MW - 70, cy: 206, ring: 40 } as const;
+  const scene = { cx: MW / 2, cy: 146 } as const;
 
   const topBar = [
     `<circle class="blink" cx="${PAD + 4}" cy="28" r="4" fill="${t.accentFill}"/>`,
     text(PAD + 16, 32, ui.header.online, { cls: 'm7', size: 11, fill: t.accent, spacing: 1.6 }),
     equalizer(PAD + 16 + measure(ui.header.online, 'mono-700', 11, 1.6) + 10, 34, t.accentFill),
-    text(MW - PAD, 32, `${p.location.city} · ${p.location.tz}`, {
-      cls: 'm4',
-      size: 11,
-      fill: t.inkMute,
-      anchor: 'end',
-      spacing: 0.4,
-    }),
+    text(MW - PAD, 32, `${p.location.city} · ${p.location.tz}`, { cls: 'm4', size: 11, fill: t.inkMute, anchor: 'end', spacing: 0.4 }),
     `<path d="M${PAD - 6} 48H${MW - PAD + 6}" stroke="${t.line}"/>`,
   ].join('');
 
-  const tagColor: Record<string, string> = { run: t.cyan, ok: t.accent, live: t.orange };
-  const bootSize = 11;
-  const tagW = measure('[run ] ', 'mono-700', bootSize);
-  const boot = p.boot
-    .map((line, i) => {
-      const y = 76 + i * 20;
-      const tag = `[${line.tag.padStart(3, ' ').padEnd(4, ' ')}]`;
-      return `<g class="boot" style="animation-delay:${n(0.25 + i * 0.32)}s">${text(PAD, y, tag, {
-        cls: 'm7',
-        size: bootSize,
-        fill: tagColor[line.tag] ?? t.inkSoft,
-      })}${text(PAD + tagW, y, line.text, { cls: 'm4', size: bootSize, fill: t.inkSoft })}</g>`;
-    })
-    .join('');
+  const orbits = orbitsFor(coreIcons(ctx), 122, 84);
+  const sceneOut = [
+    atom(t, { cx: scene.cx, cy: scene.cy, core: 28, chip: 16, orbits }),
+    text(scene.cx, 256, p.orbit.join(' · '), { cls: 'm7', size: 10.5, fill: t.inkMute, anchor: 'middle', spacing: 1.4 }),
+  ].join('');
 
-  const nameSize = 42;
-  const lastWidth = measure(p.name.last, 'display-700', nameSize, -1);
+  const name = nameBlock(t, p.name.first, p.name.last, PAD - 2, 312, 356, 42, -1);
   const roleLines = p.role.split(' · ');
-  const name = [
-    `<g class="rise" style="animation-delay:1.7s">`,
-    text(PAD - 2, 236, p.name.first, { cls: 'd7', size: nameSize, fill: t.ink, spacing: -1 }),
-    text(PAD - 2, 280, p.name.last, { cls: 'd7', size: nameSize, fill: t.ink, spacing: -1 }),
-    `</g>`,
-    `<g clip-path="url(#nameClip)"><rect class="sheen" x="-130" y="196" width="100" height="96" fill="url(#sheenGrad)"/></g>`,
-    `<rect class="wipe" x="${PAD - 6}" y="198" width="${n(lastWidth + 12)}" height="92" fill="${t.accentFill}"/>`,
-    `<rect x="${PAD}" y="302" width="4" height="${roleLines.length * 22 - 2}" rx="2" fill="${t.accentFill}"/>`,
-    ...roleLines.map((line, i) => text(PAD + 14, 317 + i * 22, line, { cls: 'd5', size: 16.5, fill: t.inkSoft })),
+  const role = [
+    `<rect x="${PAD}" y="374" width="4" height="${roleLines.length * 22 - 2}" rx="2" fill="${t.accentFill}"/>`,
+    ...roleLines.map((line, i) => text(PAD + 14, 389 + i * 22, line, { cls: 'd5', size: 16.5, fill: t.inkSoft })),
   ].join('');
 
-  const kpis = [
-    { value: fmt(stats.total, ui.locale), label: ui.header.contributions },
-    { value: fmt(p.automatedTests, ui.locale), label: ui.header.tests },
-    { value: '100/100', label: ui.header.seo },
-  ];
-  const cellW = (MW - PAD * 2) / kpis.length;
-  const kpiTop = 372;
-  const kpiRow = kpis
+  // Estado actual: la última línea de la terminal, como ficha.
+  const live = p.boot.at(-1)?.text ?? '';
+  const pillY = 374 + roleLines.length * 22 + 14;
+  const pill = [
+    `<rect x="${PAD}" y="${pillY}" width="${n(Math.min(MW - PAD * 2, measure(live, 'mono-400', 11.5) + 40))}" height="30" rx="15" fill="${t.panelAlt}" fill-opacity=".78" stroke="${t.line}"/>`,
+    `<circle cx="${PAD + 15}" cy="${pillY + 15}" r="3.5" fill="${t.orange}"/>`,
+    `<circle class="halo" cx="${PAD + 15}" cy="${pillY + 15}" r="3.5" stroke="${t.orange}" stroke-width="1.2"/>`,
+    typed(PAD + 27, pillY + 19, live, 11.5, t.inkSoft, 1.6, 0.03),
+  ].join('');
+
+  const gap = 10;
+  const tileW = (MW - PAD * 2 - gap) / 2;
+  const tileH = 66;
+  const tilesTop = pillY + 46;
+  const steps = new Set<number>();
+  const tiles = kpis(ctx)
     .map((k, i) => {
-      const x = PAD + i * cellW;
-      // Rótulo en dos líneas: corta por el separador o por el primer espacio.
-      const cut = k.label.includes(' / ') ? k.label.indexOf(' / ') : k.label.indexOf(' ');
-      const lines = cut > 0 ? [k.label.slice(0, cut), k.label.slice(cut + 1)] : [k.label];
-      return [
-        i > 0 ? `<path d="M${n(x - 8)} ${kpiTop + 2}V${kpiTop + 54}" stroke="${t.lineSoft}"/>` : '',
-        `<g class="kpi" style="animation-delay:${n(2.4 + i * 0.18)}s">`,
-        text(x, kpiTop + 22, k.value, { cls: 'd7', size: 21, fill: t.accent, spacing: -0.3 }),
-        ...lines.map((line, li) => text(x, kpiTop + 40 + li * 13, line, { cls: 'm4', size: 10.5, fill: t.inkMute })),
-        '</g>',
-      ].join('');
+      const tile = kpiTile(
+        ctx,
+        k,
+        i,
+        { x: PAD + (i % 2) * (tileW + gap), y: tilesTop + Math.floor(i / 2) * (tileH + gap), w: tileW, h: tileH },
+        26,
+      );
+      tile.steps.forEach((s) => steps.add(s));
+      return tile.svg;
     })
     .join('');
+  const MH = tilesTop + 2 * tileH + gap + PAD;
 
-  const { cx, cy, ring } = orbit;
-  const nodes = p.orbit
-    .map((_, i) => {
-      const deg = (360 / p.orbit.length) * i;
-      const rad = ((deg - 90) * Math.PI) / 180;
-      const nx = cx + Math.cos(rad) * ring;
-      const ny = cy + Math.sin(rad) * ring;
-      return `<g class="ping" style="animation-delay:${n((deg / 360) * SWEEP_SECONDS)}s"><circle cx="${n(nx)}" cy="${n(ny)}" r="3.5" fill="${t.panel}" stroke="${t.accent}" stroke-width="1.2"/><circle cx="${n(nx)}" cy="${n(ny)}" r="1.4" fill="${t.accentFill}"/></g>`;
-    })
-    .join('');
-  const polar = (deg: number) => {
-    const r = (deg * Math.PI) / 180;
-    return { x: cx + Math.cos(r) * ring, y: cy + Math.sin(r) * ring };
-  };
-  const wedgeFrom = polar(-140);
-  const wedgeTo = polar(-90);
-  const radar = [
-    `<circle cx="${cx}" cy="${cy}" r="${ring}" stroke="${t.line}"/>`,
-    `<circle cx="${cx}" cy="${cy}" r="${n(ring * 0.62)}" stroke="${t.lineSoft}"/>`,
-    `<g class="sweep"><path d="M${cx} ${cy}L${n(wedgeFrom.x)} ${n(wedgeFrom.y)}A${ring} ${ring} 0 0 1 ${n(wedgeTo.x)} ${n(wedgeTo.y)}Z" fill="url(#sweepGrad)"/><path d="M${cx} ${cy}L${cx} ${cy - ring}" stroke="${t.accent}" stroke-width="1.2"/></g>`,
-    nodes,
-    `<g class="sat"><circle cx="${n(cx + ring * 0.62)}" cy="${cy}" r="2.5" fill="${t.cyan}"/></g>`,
-    `<circle class="core" cx="${cx}" cy="${cy}" r="14" stroke="${t.accent}" stroke-width="1.2"/>`,
-    `<circle cx="${cx}" cy="${cy}" r="14" fill="${t.panelAlt}" stroke="${t.accent}" stroke-width="1.2"/>`,
-    text(cx, cy + 3.5, 'OHR', { cls: 'd7', size: 9.5, fill: t.ink, anchor: 'middle', spacing: 0.6 }),
-  ].join('');
-
-  const css = `
-.blink{animation:blink 1.6s steps(2,start) infinite}
-@keyframes blink{to{visibility:hidden}}
-.boot{animation:boot .5s cubic-bezier(.2,.7,.2,1) both}
-@keyframes boot{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
-.rise{animation:rise .8s cubic-bezier(.2,.7,.2,1) both}
-@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-.wipe{transform-box:fill-box;transform:scaleX(0);animation:wipe 1.3s cubic-bezier(.7,0,.2,1) 1.2s both}
-@keyframes wipe{0%{transform:scaleX(0);transform-origin:0 0}49%{transform:scaleX(1);transform-origin:0 0}51%{transform:scaleX(1);transform-origin:100% 0}100%{transform:scaleX(0);transform-origin:100% 0}}
-.sweep{transform-origin:${cx}px ${cy}px;animation:spin ${SWEEP_SECONDS}s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
-.ping{animation:ping ${SWEEP_SECONDS}s ease-out infinite}
-@keyframes ping{0%{opacity:1}6%{opacity:1}30%{opacity:.45}100%{opacity:.45}}
+  const css = `${name.css}${ATOM_CSS}${TILE_CSS}${FX_CSS}
+${odometerCss(26, steps)}
 .scan{animation:scan 7s linear infinite}
-@keyframes scan{from{transform:translateY(-120px)}to{transform:translateY(${MH + 40}px)}}
-.sat{transform-origin:${cx}px ${cy}px;animation:spin 11s linear infinite}
-.core{transform-box:fill-box;transform-origin:center;animation:core 3s ease-out infinite}
-@keyframes core{from{transform:scale(1);opacity:.8}to{transform:scale(2);opacity:0}}
-.sheen{animation:sheen 7s cubic-bezier(.5,0,.3,1) 3.4s infinite}
-@keyframes sheen{0%{transform:translateX(0) skewX(-18deg)}38%,100%{transform:translateX(${n(lastWidth + 280)}px) skewX(-18deg)}}${FX_CSS}`;
+@keyframes scan{from{transform:translateY(-120px)}to{transform:translateY(${MH + 40}px)}}`;
 
   const defs = [
-    `<clipPath id="nameClip">${text(PAD - 2, 236, p.name.first, { cls: 'd7', size: nameSize, fill: '#000', spacing: -1 })}${text(PAD - 2, 280, p.name.last, { cls: 'd7', size: nameSize, fill: '#000', spacing: -1 })}</clipPath>`,
-    `<linearGradient id="sheenGrad" x1="0" y1="0" x2="1" y2="0"><stop stop-color="${t.accentFill}" stop-opacity="0"/><stop offset=".5" stop-color="${t.accentFill}" stop-opacity=".95"/><stop offset="1" stop-color="${t.accentFill}" stop-opacity="0"/></linearGradient>`,
+    name.defs,
+    atomDefs(t, scene.cx, scene.cy, 122),
     gridPattern('grid', 24, t.line, t.gridOpacity),
-    `<radialGradient id="glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(${cx} ${cy}) scale(220)"><stop stop-color="${t.accentFill}" stop-opacity="${t.glowOpacity}"/><stop offset="1" stop-color="${t.accentFill}" stop-opacity="0"/></radialGradient>`,
-    `<linearGradient id="sweepGrad" gradientUnits="userSpaceOnUse" x1="${n(cx - ring * 0.8)}" y1="${cy}" x2="${cx}" y2="${cy}"><stop stop-color="${t.accentFill}" stop-opacity="0"/><stop offset="1" stop-color="${t.accentFill}" stop-opacity=".28"/></linearGradient>`,
     `<linearGradient id="scanGrad" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${t.accentFill}" stop-opacity="0"/><stop offset=".5" stop-color="${t.accentFill}" stop-opacity="${t.scanOpacity}"/><stop offset="1" stop-color="${t.accentFill}" stop-opacity="0"/></linearGradient>`,
+    `<linearGradient id="rim" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${MW}" y2="${MH}"><stop stop-color="${t.accent}" stop-opacity=".75"/><stop offset=".3" stop-color="${t.line}"/><stop offset=".75" stop-color="${t.line}"/><stop offset="1" stop-color="${t.cyan}" stop-opacity=".6"/></linearGradient>`,
     `<clipPath id="panel"><rect x="1" y="1" width="${MW - 2}" height="${MH - 2}" rx="18"/></clipPath>`,
   ].join('');
 
@@ -373,17 +557,16 @@ function renderHeaderMobile({ theme: t, profile: p, ui, stats }: CardContext): s
     `<rect x="1" y="1" width="${MW - 2}" height="${MH - 2}" rx="18" fill="${t.panel}"/>`,
     `<g clip-path="url(#panel)">`,
     `<rect width="${MW}" height="${MH}" fill="url(#grid)"/>`,
-    `<rect width="${MW}" height="${MH}" fill="url(#glow)"/>`,
     `<rect class="scan" x="0" y="0" width="${MW}" height="110" fill="url(#scanGrad)"/>`,
-    particles(9, MW, MH, t.accentFill, 11),
+    particles(10, MW, MH, t.accentFill, 11),
     `</g>`,
-    `<rect x="1" y="1" width="${MW - 2}" height="${MH - 2}" rx="18" stroke="${t.line}" stroke-width="1.5"/>`,
+    `<rect x="1" y="1" width="${MW - 2}" height="${MH - 2}" rx="18" stroke="url(#rim)" stroke-width="1.5"/>`,
     topBar,
-    boot,
-    radar,
-    name,
-    `<path d="M${PAD - 6} 360H${MW - PAD + 6}" stroke="${t.line}"/>`,
-    kpiRow,
+    sceneOut,
+    name.svg,
+    role,
+    pill,
+    tiles,
   ].join('\n');
 
   return svgDocument({

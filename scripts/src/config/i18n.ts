@@ -20,6 +20,7 @@ const es = {
   sectionDesc: (title: string) => `Sección ${title.toLowerCase()}`,
   header: {
     online: 'EN LÍNEA',
+    terminal: 'omar@bogota: ~/perfil',
     contributions: 'contribuciones / año',
     tests: 'pruebas automatizadas',
     seo: 'SEO en PageSpeed',
@@ -116,6 +117,7 @@ const en: Ui = {
   sectionDesc: (title: string) => `${title.charAt(0)}${title.slice(1).toLowerCase()} section`,
   header: {
     online: 'ONLINE',
+    terminal: 'omar@bogota: ~/profile',
     contributions: 'contributions / year',
     tests: 'automated tests',
     seo: 'SEO on PageSpeed',
