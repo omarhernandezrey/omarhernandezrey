@@ -183,47 +183,35 @@ export function glyph(name: GlyphName, x: number, y: number, size: number, strok
 }
 
 export interface BadgeOptions {
-  /** Nombre del PNG en assets/logos; si no existe se dibujan las iniciales. */
+  /** Nombre del PNG (fondo transparente) en assets/logos; si no existe se dibujan las iniciales. */
   readonly logo?: string;
-  /** El logo trae su propio fondo: llena la insignia sin margen blanco. */
-  readonly bleed?: boolean;
+  /** Logo claro, pensado para fondo oscuro: su ficha es oscura también en el tema claro. */
+  readonly onDark?: boolean;
   readonly monogram: string;
   readonly color: string;
 }
 
 /**
- * Insignia cuadrada de una empresa: su logo (PNG en assets/logos) sobre
- * blanco o, si aún no hay archivo, sus iniciales con el color de la fila.
+ * Insignia de una empresa: su logo con fondo transparente sobre la ficha o,
+ * si aún no hay archivo, sus iniciales con el color de la fila.
  */
-export function badge(t: Theme, x: number, y: number, size: number, o: BadgeOptions): string {
-  const r = n(size * 0.22);
+export function badge(t: Theme, x: number, y: number, w: number, h: number, o: BadgeOptions): string {
+  const r = n(Math.min(w, h) * 0.22);
   const file = o.logo ? join(paths.logos, `${o.logo}.png`) : '';
-  if (file && existsSync(file) && o.bleed) {
-    const id = `bd${o.logo}`;
-    return [
-      `<clipPath id="${id}"><rect x="${n(x)}" y="${n(y)}" width="${size}" height="${size}" rx="${r}"/></clipPath>`,
-      `<image href="${dataUri(file, 'image/png')}" x="${n(x)}" y="${n(y)}" width="${size}" height="${size}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id})"/>`,
-      `<rect x="${n(x)}" y="${n(y)}" width="${size}" height="${size}" rx="${r}" stroke="${t.line}"/>`,
-    ].join('');
-  }
+  const frame = `<rect x="${n(x)}" y="${n(y)}" width="${w}" height="${h}" rx="${r}" fill="${o.onDark ? t.logoDark : t.panelAlt}" stroke="${t.line}"/>`;
   if (file && existsSync(file)) {
-    const pad = size * 0.14;
+    const padX = w * 0.08;
+    const padY = h * 0.08;
     return [
-      `<rect x="${n(x)}" y="${n(y)}" width="${size}" height="${size}" rx="${r}" fill="#FFFFFF" stroke="${t.line}"/>`,
-      `<image href="${dataUri(file, 'image/png')}" x="${n(x + pad)}" y="${n(y + pad)}" width="${n(size - pad * 2)}" height="${n(size - pad * 2)}" preserveAspectRatio="xMidYMid meet"/>`,
+      frame,
+      `<image href="${dataUri(file, 'image/png')}" x="${n(x + padX)}" y="${n(y + padY)}" width="${n(w - padX * 2)}" height="${n(h - padY * 2)}" preserveAspectRatio="xMidYMid meet"/>`,
     ].join('');
   }
-  const font = size * 0.36;
+  const font = Math.round(h * 0.36 * 10) / 10;
   return [
-    `<rect x="${n(x)}" y="${n(y)}" width="${size}" height="${size}" rx="${r}" fill="${t.panelAlt}" stroke="${t.line}"/>`,
-    `<rect x="${n(x)}" y="${n(y)}" width="${size}" height="${size}" rx="${r}" stroke="${o.color}" stroke-width="1.5" pathLength="100" stroke-dasharray="18 82" stroke-dashoffset="9"/>`,
-    text(x + size / 2, y + size / 2 + font * 0.36, o.monogram, {
-      cls: 'd7',
-      size: Math.round(font * 10) / 10,
-      fill: o.color,
-      anchor: 'middle',
-      spacing: 0.5,
-    }),
+    frame,
+    `<rect x="${n(x)}" y="${n(y)}" width="${w}" height="${h}" rx="${r}" stroke="${o.color}" stroke-width="1.5" pathLength="100" stroke-dasharray="18 82" stroke-dashoffset="9"/>`,
+    text(x + w / 2, y + h / 2 + font * 0.36, o.monogram, { cls: 'd7', size: font, fill: o.color, anchor: 'middle', spacing: 0.5 }),
   ].join('');
 }
 

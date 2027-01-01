@@ -100,7 +100,8 @@ export function renderExperience(ctx: CardContext): string {
   const TOP = 26;
   const ROW_H = 166;
   const BADGE = 64;
-  const x0 = PAD + BADGE + 26;
+  const BADGE_W = 112;
+  const x0 = PAD + BADGE_W + 24;
   const H = TOP + p.experience.length * ROW_H + 4;
 
   const rows = p.experience.map((e, i) => {
@@ -111,13 +112,13 @@ export function renderExperience(ctx: CardContext): string {
 
     const rail = last
       ? ''
-      : `<path ${i === 0 ? 'class="flow" ' : ''}d="M${PAD + BADGE / 2} ${top + BADGE + 16}V${top + ROW_H - 2}" stroke="${i === 0 ? t.accent : t.line}" stroke-width="1.5" stroke-dasharray="3 3"/>` +
-        `<circle class="runner" style="animation-delay:${n(i * 0.9)}s" cx="${PAD + BADGE / 2}" cy="${top + BADGE + 16}" r="2.5" fill="${t.accentFill}"/>`;
+      : `<path ${i === 0 ? 'class="flow" ' : ''}d="M${PAD + BADGE_W / 2} ${top + BADGE + 16}V${top + ROW_H - 2}" stroke="${i === 0 ? t.accent : t.line}" stroke-width="1.5" stroke-dasharray="3 3"/>` +
+        `<circle class="runner" style="animation-delay:${n(i * 0.9)}s" cx="${PAD + BADGE_W / 2}" cy="${top + BADGE + 16}" r="2.5" fill="${t.accentFill}"/>`;
 
     // Fila actual: resplandor de fondo y anillo que orbita la insignia.
     const spotlight = per.current
       ? `<rect class="glow" x="${PAD - 14}" y="${top - 6}" width="${W - PAD * 2 + 28}" height="${ROW_H - 8}" rx="14" fill="url(#now)"/>` +
-        `<rect class="orbit" x="${PAD - 5}" y="${top + 1}" width="${BADGE + 10}" height="${BADGE + 10}" rx="19" stroke="${t.accent}" stroke-width="1.2" stroke-dasharray="4 10" opacity=".8"/>`
+        `<rect class="orbit" x="${PAD - 5}" y="${top + 1}" width="${BADGE_W + 10}" height="${BADGE + 10}" rx="19" stroke="${t.accent}" stroke-width="1.2" stroke-dasharray="4 10" opacity=".8"/>`
       : '';
 
     const companyW = measure(e.company, 'display-700', 25, -0.3);
@@ -147,7 +148,7 @@ export function renderExperience(ctx: CardContext): string {
     ].join('');
 
     const roleW = measure(e.role, 'mono-400', 13);
-    const desc = wrap(e.description, 'display-500', 15, 730)
+    const desc = wrap(e.description, 'display-500', 15, 700)
       .slice(0, 2)
       .map((line, li) => text(x0, top + 88 + li * 22, line, { cls: 'd5', size: 15, fill: t.inkSoft }))
       .join('');
@@ -157,7 +158,7 @@ export function renderExperience(ctx: CardContext): string {
       spotlight,
       rail,
       `<g class="row" style="animation-delay:${n(i * 0.15)}s">`,
-      badge(t, PAD, top + 6, BADGE, { logo: e.logo, bleed: e.logoBleed, monogram: e.monogram, color }),
+      badge(t, PAD, top + 6, BADGE_W, BADGE, { logo: e.logo, onDark: e.logoOnDark, monogram: e.monogram, color }),
       text(x0, top + 32, e.company, { cls: 'd7', size: 25, fill: t.ink, spacing: -0.3 }),
       kindPill,
       right,
@@ -194,8 +195,9 @@ function renderExperienceMobile(ctx: CardContext): string {
   const MW = MOBILE_W;
   const PAD = 22;
   const BADGE = 52;
+  const BADGE_W = 92;
   const inner = MW - PAD * 2;
-  const tx = PAD + BADGE + 14;
+  const tx = PAD + BADGE_W + 14;
   let y = 24;
   const rows: string[] = [];
 
@@ -208,9 +210,9 @@ function renderExperienceMobile(ctx: CardContext): string {
 
     const head = [
       per.current
-        ? `<rect class="orbit" x="${PAD - 5}" y="${top - 5}" width="${BADGE + 10}" height="${BADGE + 10}" rx="16" stroke="${t.accent}" stroke-width="1.2" stroke-dasharray="4 10" opacity=".8"/>`
+        ? `<rect class="orbit" x="${PAD - 5}" y="${top - 5}" width="${BADGE_W + 10}" height="${BADGE + 10}" rx="16" stroke="${t.accent}" stroke-width="1.2" stroke-dasharray="4 10" opacity=".8"/>`
         : '',
-      badge(t, PAD, top, BADGE, { logo: e.logo, bleed: e.logoBleed, monogram: e.monogram, color }),
+      badge(t, PAD, top, BADGE_W, BADGE, { logo: e.logo, onDark: e.logoOnDark, monogram: e.monogram, color }),
       text(tx, top + 20, fit(e.company, 'display-700', 20, MW - PAD - tx), { cls: 'd7', size: 20, fill: t.ink, spacing: -0.2 }),
       glyph(KIND_GLYPH[e.kind], tx, top + 31, 13, color, 1.5),
       text(tx + 19, top + 42, kindLabel, { cls: 'm7', size: 10.5, fill: color, spacing: 1.2 }),

@@ -89,8 +89,8 @@ interface RawExperience {
    * el logo; si no, se dibuja la insignia con las iniciales.
    */
   readonly logo?: string;
-  /** El logo ya trae su propio fondo: ocupa toda la insignia, sin margen blanco. */
-  readonly logoBleed?: boolean;
+  /** Logo claro, pensado para fondo oscuro. */
+  readonly logoOnDark?: boolean;
   readonly kind: ExperienceKind;
   readonly role: Text;
   readonly place: Text;
@@ -218,7 +218,7 @@ const raw = {
       company: 'Tienda Lizz',
       monogram: 'TL',
       logo: 'tienda-lizz',
-      logoBleed: true,
+      logoOnDark: true,
       kind: 'freelance',
       role: L('Desarrollador Full Stack · Freelance', 'Full Stack Developer · Freelance'),
       place: L('Bogotá · e-commerce', 'Bogotá · e-commerce'),
@@ -234,7 +234,6 @@ const raw = {
       company: 'TIVIT Colombia',
       monogram: 'TV',
       logo: 'tivit',
-      logoBleed: true,
       kind: 'apprentice',
       role: L('Aprendiz · Desarrollo de Software', 'Apprentice · Software Development'),
       place: L('Bogotá · servicios de TI', 'Bogotá · IT services'),

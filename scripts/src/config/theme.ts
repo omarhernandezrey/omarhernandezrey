@@ -21,6 +21,8 @@ export interface Theme {
   readonly orange: string;
   /** Texto sobre barras de color (trayectoria). */
   readonly onBar: string;
+  /** Fondo para logos claros pensados para fondo oscuro. */
+  readonly logoDark: string;
   /** Línea del escáner de certificados. */
   readonly beam: string;
   /** Opacidades que cambian con el tema. */
@@ -47,6 +49,7 @@ const dark: Theme = {
   cyan: '#4ADEFF',
   orange: '#FF8A4C',
   onBar: '#07090D',
+  logoDark: '#121820',
   beam: '#C8F135',
   gridOpacity: 0.35,
   glowOpacity: 0.14,
@@ -70,6 +73,7 @@ const light: Theme = {
   cyan: '#00709F',
   orange: '#C2410C',
   onBar: '#FFFFFF',
+  logoDark: '#15110E',
   beam: '#8DB800',
   gridOpacity: 0.5,
   glowOpacity: 0.22,
@@ -97,6 +101,7 @@ const SCALARS: readonly ScalarKey[] = [
   'cyan',
   'orange',
   'onBar',
+  'logoDark',
   'beam',
   'gridOpacity',
   'glowOpacity',
