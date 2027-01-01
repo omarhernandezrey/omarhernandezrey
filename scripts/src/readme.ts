@@ -75,7 +75,7 @@ export function renderReadme(p: Profile, ui: Ui, lang: Lang): string {
   };
 
   const buttons = p.links.map((l, i) =>
-    picture({ dir, name: `button-${i + 1}`, alt: `${l.label}: ${l.caption}`, width: '32%', href: l.href }),
+    picture({ dir, name: `button-${i + 1}`, alt: `${l.label}: ${l.caption}`, width: '49%', href: l.href }),
   );
 
   const projects = p.projects.map((pr, i) =>
@@ -92,8 +92,8 @@ export function renderReadme(p: Profile, ui: Ui, lang: Lang): string {
     picture({
       dir,
       name: `live-${i + 1}`,
-      alt: `${ui.readme.liveAlt}: ${site.name} — ${site.kind}`,
-      width: '32%',
+      alt: `${ui.readme.liveAlt}: ${site.name}`,
+      width: '49%',
       href: site.href,
     }),
   );
@@ -124,9 +124,9 @@ ${languageSwitch(lang, ui)}
 
 ${picture({ dir, name: 'header', alt: `${p.name.first} ${p.name.last} — ${p.role}`, href: p.site })}
 
-${rows(buttons, 3)}
+${rows(buttons, 2)}
 
-${picture({ dir, name: 'ticker', alt: ui.readme.stackAlt })}
+${picture({ dir, name: 'ticker', alt: `${ui.readme.practicesAlt}: ${p.practices.join(', ')}` })}
 
 ${divider('perfil')}
 ${picture({ dir, name: 'dossier', alt: `${ui.readme.dossierAlt}. ${p.intro.replaceAll('**', '')}` })}
@@ -140,10 +140,7 @@ ${picture({ dir, name: 'stack', alt: ui.readme.stackAlt })}
 ${divider('proyectos')}
 ${rows(projects, 2)}
 
-${rows(live, 3)}
-
-${divider('trayectoria')}
-${picture({ dir, name: 'timeline', alt: ui.readme.timelineAlt })}
+${rows(live, 2)}
 
 ${divider('educacion')}
 ${picture({ dir, name: 'education', alt: educationAlt })}

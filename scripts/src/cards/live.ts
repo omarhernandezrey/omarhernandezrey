@@ -8,9 +8,9 @@ import type { CardContext } from './context.ts';
 
 export function renderLiveSite({ theme: t, ui, vp }: CardContext, site: LiveSite, index: number): string {
   const mobile = vp === 'mobile';
-  const W = mobile ? 160 : 320;
-  const H = mobile ? 148 : 142;
-  const PAD = mobile ? 14 : 20;
+  const W = mobile ? 200 : 490;
+  const H = mobile ? 150 : 132;
+  const PAD = mobile ? 16 : 26;
   const inner = W - PAD * 2;
   const domain = site.href.replace('https://', '');
 
@@ -22,7 +22,7 @@ export function renderLiveSite({ theme: t, ui, vp }: CardContext, site: LiveSite
 
   const arrow = mobile
     ? `<circle cx="${W - 24}" cy="24" r="12" fill="${t.panelAlt}" stroke="${t.line}"/>${arrowUpRight(W - 28, 20, 8, t.accent)}`
-    : `<circle cx="${W - 34}" cy="30" r="15" fill="${t.panelAlt}" stroke="${t.line}"/>${arrowUpRight(W - 39, 25, 10, t.accent)}`;
+    : `<circle cx="${W - 40}" cy="34" r="16" fill="${t.panelAlt}" stroke="${t.line}"/>${arrowUpRight(W - 45, 29, 10, t.accent)}`;
 
   const content = mobile
     ? [
@@ -34,9 +34,9 @@ export function renderLiveSite({ theme: t, ui, vp }: CardContext, site: LiveSite
           .map((line, i) => text(PAD, 104 + i * 14, line, { cls: 'm4', size: 10.5, fill: t.inkMute })),
       ]
     : [
-        text(PAD, 68, fit(site.name, 'display-700', 22, inner), { cls: 'd7', size: 22, fill: t.ink, spacing: -0.3 }),
-        text(PAD, 89, fit(site.kind, 'mono-400', 11.5, inner), { cls: 'm4', size: 11.5, fill: t.cyan }),
-        text(PAD, 111, fit(domain, 'mono-400', 10.5, inner), { cls: 'm4', size: 10.5, fill: t.inkMute }),
+        text(PAD, 72, fit(site.name, 'display-700', 26, inner - 60), { cls: 'd7', size: 26, fill: t.ink, spacing: -0.4 }),
+        text(PAD, 94, fit(site.kind, 'mono-400', 12, inner), { cls: 'm4', size: 12, fill: t.cyan }),
+        text(W - PAD, 94, fit(domain, 'mono-400', 11, inner / 2), { cls: 'm4', size: 11, fill: t.inkMute, anchor: 'end' }),
       ];
 
   // Pulso tipo monitor al pie de la ficha: el sitio está vivo.

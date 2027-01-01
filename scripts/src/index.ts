@@ -13,7 +13,6 @@ import { renderProject } from './cards/project.ts';
 import { renderStack } from './cards/stack.ts';
 import { renderTelemetry } from './cards/telemetry.ts';
 import { renderTicker } from './cards/ticker.ts';
-import { renderTimeline } from './cards/timeline.ts';
 import { UI } from './config/i18n.ts';
 import { getProfile, LANGS } from './config/profile.ts';
 import { AUTO_THEME, THEMES, type Theme } from './config/theme.ts';
@@ -49,7 +48,6 @@ function renderAll(ctx: CardContext): RenderedCard[] {
     { name: 'stack', svg: renderStack(ctx) },
     ...p.projects.map((pr, i) => ({ name: `project-${i + 1}`, svg: renderProject(ctx, pr, i) })),
     ...p.live.map((site, i) => ({ name: `live-${i + 1}`, svg: renderLiveSite(ctx, site, i) })),
-    { name: 'timeline', svg: renderTimeline(ctx) },
     { name: 'education', svg: renderEducation(ctx) },
     ...p.education.certificates.map((c, i) => ({ name: `cert-${i + 1}`, svg: renderCertificate(ctx, c, i) })),
     { name: 'telemetry', svg: renderTelemetry(ctx) },

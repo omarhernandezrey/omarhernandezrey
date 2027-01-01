@@ -1,11 +1,11 @@
 /**
- * Perfil en formato «bento»: declaración, puesto actual, recorrido full stack,
- * idiomas, foco y formación, cada uno en su ficha animada.
+ * Perfil en formato «bento»: declaración, foco, alcance full stack e idiomas,
+ * cada uno en su ficha animada. Experiencia, stack y educación viven en sus
+ * propias secciones y no se repiten aquí.
  */
 import type { Theme } from '../config/theme.ts';
-import { badge, checkMark, glyph, n, svgDocument, text, type GlyphName } from '../core/svg.ts';
+import { glyph, n, svgDocument, text, type GlyphName } from '../core/svg.ts';
 import { fit, measure, wrap } from '../core/text.ts';
-import { formatMonth } from '../data/stats.ts';
 import { MOBILE_W, type CardContext } from './context.ts';
 
 interface Box {
@@ -72,34 +72,6 @@ function manifestoTile(ctx: CardContext, box: Box, index: number, size: number):
     text(x + box.w - 22, y + 50 + size * 2.7, '{ }', { cls: 'd7', size: Math.round(size * 3), fill: t.line, anchor: 'end', opacity: 0.3 }),
   );
   return tile(t, box, index, ui.dossier.role, out.join(''));
-}
-
-// --- Puesto actual ---------------------------------------------------------
-
-function nowTile(ctx: CardContext, box: Box, index: number): string {
-  const { theme: t, profile: p, ui } = ctx;
-  const { x, y, w, h } = box;
-  const status = ui.experience.current;
-  const sw = measure(status, 'mono-700', 10.5, 1.2);
-  const since = `${ui.dossier.since} ${formatMonth(p.now.since, ui.months).toLowerCase()}`;
-  const lineY = y + h - 34;
-  const noteLines = wrap(p.now.note, 'mono-400', 11.5, w - 40).slice(0, 2);
-  const body = [
-    `<circle cx="${n(x + w - 26 - sw)}" cy="${y + 26}" r="3.5" fill="${t.accentFill}"/>`,
-    `<circle class="pulse" cx="${n(x + w - 26 - sw)}" cy="${y + 26}" r="3.5" stroke="${t.accent}" stroke-width="1.2"/>`,
-    text(x + w - 18, y + 30, status, { cls: 'm7', size: 10.5, fill: t.accent, anchor: 'end', spacing: 1.2 }),
-    `<rect class="ants" x="${x + 15}" y="${y + 49}" width="66" height="66" rx="18" stroke="${t.accent}" stroke-width="1.2" stroke-dasharray="4 10" opacity=".8"/>`,
-    badge(t, x + 20, y + 54, 56, { logo: p.now.logo, monogram: p.now.monogram, color: t.cyan }),
-    text(x + 92, y + 80, fit(p.now.company, 'display-700', 25, w - 112), { cls: 'd7', size: 25, fill: t.ink, spacing: -0.3 }),
-    text(x + 92, y + 101, fit(p.now.role, 'mono-400', 12.5, w - 112), { cls: 'm4', size: 12.5, fill: t.cyan }),
-    ...noteLines.map((line, i) => text(x + 20, y + 140 + i * 17, line, { cls: 'm4', size: 11.5, fill: t.inkMute })),
-    `<path d="M${x + 20} ${lineY}H${x + w - 20}" stroke="${t.line}" stroke-width="2" stroke-linecap="round"/>`,
-    `<path class="flow" d="M${x + 20} ${lineY}H${x + w - 20}" stroke="${t.accent}" stroke-width="2" stroke-linecap="round" pathLength="100" stroke-dasharray="12 88"/>`,
-    `<circle cx="${x + 20}" cy="${lineY}" r="4" fill="${t.accentFill}"/>`,
-    text(x + 20, lineY + 20, since, { cls: 'm4', size: 10.5, fill: t.inkMute }),
-    text(x + w - 20, lineY + 20, ui.now.toLowerCase(), { cls: 'm7', size: 10.5, fill: t.accent, anchor: 'end' }),
-  ].join('');
-  return tile(t, box, index, ui.dossier.now, body);
 }
 
 // --- Recorrido full stack --------------------------------------------------
@@ -223,25 +195,6 @@ function focusTile(ctx: CardContext, box: Box, index: number, columns: number): 
   return tile(t, box, index, ui.dossier.focus, chips);
 }
 
-// --- Formación -------------------------------------------------------------
-
-function studyTile(ctx: CardContext, box: Box, index: number, which: number): string {
-  const { theme: t, profile: p } = ctx;
-  const { x, y, w } = box;
-  const study = p.studies[which]!;
-  const titleLines = wrap(study.title, 'display-700', 17, w - 40).slice(0, 2);
-  const subTop = y + 62 + (titleLines.length - 1) * 21 + 21;
-  const body = [
-    `<circle cx="${n(x + w - 30)}" cy="${y + 26}" r="9" fill="${t.accentFill}"/>`,
-    checkMark(x + w - 34.5, y + 21.5, 9, t.onAccent, 1.9),
-    ...titleLines.map((line, i) => text(x + 20, y + 62 + i * 21, line, { cls: 'd7', size: 17, fill: t.ink })),
-    ...wrap(study.sub, 'mono-400', 11, w - 40)
-      .slice(0, 3)
-      .map((line, i) => text(x + 20, subTop + i * 16, line, { cls: 'm4', size: 11, fill: t.inkMute })),
-  ].join('');
-  return tile(t, box, index, study.key, body);
-}
-
 function css(travel: number): string {
   return `
 .tile{animation:tile .7s cubic-bezier(.2,.7,.2,1) both}
@@ -276,42 +229,34 @@ function describe({ profile: p }: CardContext): string {
   const m = p.manifesto;
   return [
     `${m.lead} ${m.highlight}. ${m.tail}`,
-    `${p.now.role} — ${p.now.company}. ${p.now.note}`,
     p.pipeline.map((s) => `${s.label}: ${s.sub}`).join(' → '),
     p.focus.map((f) => f.label).join(', '),
     p.languages.map((l) => `${l.name}: ${l.level}`).join(', '),
-    p.studies.map((s) => `${s.title} — ${s.sub}`).join('. '),
   ].join(' ');
 }
 
 export function renderDossier(ctx: CardContext): string {
   if (ctx.vp === 'mobile') return renderDossierMobile(ctx);
-  const { theme: t, ui } = ctx;
+  const { theme: t, profile: p, ui } = ctx;
   const W = 1000;
   const GAP = 14;
   const LEFT = 632;
   const RIGHT = W - LEFT - GAP;
-  const rowA = Math.max(214, manifestoLayout(ctx, LEFT, 31).height);
+  const focusH = 46 + p.focus.length * 42 + 10;
+  const rowA = Math.max(focusH, manifestoLayout(ctx, LEFT, 31).height);
   const rowB = 146;
-  const rowC = 136;
   const yB = rowA + GAP;
-  const yC = yB + rowB + GAP;
-  const H = yC + rowC;
-  const FOCUS = 450;
-  const third = (W - GAP * 2 - FOCUS) / 2;
+  const H = yB + rowB;
 
   const pipeBox = { x: 0, y: yB, w: LEFT, h: rowB };
-  const nodeW = (pipeBox.w - 40 - 26 * (ctx.profile.pipeline.length - 1)) / ctx.profile.pipeline.length;
+  const nodeW = (pipeBox.w - 40 - 26 * (p.pipeline.length - 1)) / p.pipeline.length;
   const travel = pipeBox.w - 40 - nodeW;
 
   const body = [
     manifestoTile(ctx, { x: 0, y: 0, w: LEFT, h: rowA }, 0, 31),
-    nowTile(ctx, { x: LEFT + GAP, y: 0, w: RIGHT, h: rowA }, 1),
+    focusTile(ctx, { x: LEFT + GAP, y: 0, w: RIGHT, h: rowA }, 1, 1),
     pipelineTile(ctx, pipeBox, 2),
     languagesTile(ctx, { x: LEFT + GAP, y: yB, w: RIGHT, h: rowB }, 3),
-    focusTile(ctx, { x: 0, y: yC, w: FOCUS, h: rowC }, 4, 2),
-    studyTile(ctx, { x: FOCUS + GAP, y: yC, w: third, h: rowC }, 5, 0),
-    studyTile(ctx, { x: FOCUS + GAP * 2 + third, y: yC, w: third, h: rowC }, 6, 1),
   ].join('');
 
   return svgDocument({
@@ -341,12 +286,9 @@ function renderDossierMobile(ctx: CardContext): string {
 
   const body = [
     manifestoTile(ctx, next(manifestoLayout(ctx, MW, 24).height), 0, 24),
-    nowTile(ctx, next(204), 1),
+    focusTile(ctx, next(46 + p.focus.length * 42 + 10), 1, 1),
     pipelineTileMobile(ctx, next(50 + p.pipeline.length * 52 + 12), 2),
     languagesTile(ctx, next(58 + p.languages.length * 40 + 10), 3),
-    focusTile(ctx, next(46 + p.focus.length * 42 + 10), 4, 1),
-    studyTile(ctx, next(132), 5, 0),
-    studyTile(ctx, next(116), 6, 1),
   ].join('');
   const MH = y - GAP;
 

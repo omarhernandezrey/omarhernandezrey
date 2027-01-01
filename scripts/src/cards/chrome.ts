@@ -77,7 +77,7 @@ export function renderDivider({ theme: t, ui, vp }: CardContext, s: DividerSpec)
 
 export function renderButton({ theme: t, vp }: CardContext, link: Link, index: number): string {
   const mobile = vp === 'mobile';
-  const W = mobile ? 160 : 320;
+  const W = mobile ? 200 : 490;
   const H = mobile ? 82 : 64;
   const idx = `[${String(index + 1).padStart(2, '0')}]`;
   const edge = `<rect class="edge" x="1" y="1" width="${W - 2}" height="${H - 2}" rx="14" stroke="${t.accent}" stroke-width="1.5" pathLength="100" stroke-dasharray="10 90"/>`;

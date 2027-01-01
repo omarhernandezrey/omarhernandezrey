@@ -185,6 +185,8 @@ export function glyph(name: GlyphName, x: number, y: number, size: number, strok
 export interface BadgeOptions {
   /** Nombre del PNG en assets/logos; si no existe se dibujan las iniciales. */
   readonly logo?: string;
+  /** El logo trae su propio fondo: llena la insignia sin margen blanco. */
+  readonly bleed?: boolean;
   readonly monogram: string;
   readonly color: string;
 }
@@ -196,6 +198,14 @@ export interface BadgeOptions {
 export function badge(t: Theme, x: number, y: number, size: number, o: BadgeOptions): string {
   const r = n(size * 0.22);
   const file = o.logo ? join(paths.logos, `${o.logo}.png`) : '';
+  if (file && existsSync(file) && o.bleed) {
+    const id = `bd${o.logo}`;
+    return [
+      `<clipPath id="${id}"><rect x="${n(x)}" y="${n(y)}" width="${size}" height="${size}" rx="${r}"/></clipPath>`,
+      `<image href="${dataUri(file, 'image/png')}" x="${n(x)}" y="${n(y)}" width="${size}" height="${size}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id})"/>`,
+      `<rect x="${n(x)}" y="${n(y)}" width="${size}" height="${size}" rx="${r}" stroke="${t.line}"/>`,
+    ].join('');
+  }
   if (file && existsSync(file)) {
     const pad = size * 0.14;
     return [

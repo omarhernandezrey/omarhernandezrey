@@ -89,6 +89,8 @@ interface RawExperience {
    * el logo; si no, se dibuja la insignia con las iniciales.
    */
   readonly logo?: string;
+  /** El logo ya trae su propio fondo: ocupa toda la insignia, sin margen blanco. */
+  readonly logoBleed?: boolean;
   readonly kind: ExperienceKind;
   readonly role: Text;
   readonly place: Text;
@@ -104,19 +106,6 @@ interface RawLiveSite {
   readonly name: string;
   readonly kind: Text;
   readonly href: string;
-}
-
-export type TimelineKind = 'work' | 'freelance' | 'project' | 'education' | 'learning';
-
-interface RawTimelineEntry {
-  readonly title: Text;
-  readonly role: Text;
-  readonly detail: Text;
-  readonly kind: TimelineKind;
-  /** YYYY-MM */
-  readonly start: string;
-  /** YYYY-MM | 'now'. Igual a start = hito puntual. */
-  readonly end: string;
 }
 
 interface RawDegree {
@@ -150,13 +139,10 @@ const raw = {
   linkedin: 'https://www.linkedin.com/in/omar-hernandez-rey',
   github: 'https://github.com/omarhernandezrey',
 
-  /** Suma de las pruebas automatizadas de FlexiCommerce (101) y JARVIS Local (1.827). */
-  automatedTests: 1928,
-
-  /** Estado actual: se muestra en el pie y en la descripción del perfil. */
-  status: L(
-    'Desarrollador Junior en Buen Data · Bogotá, Colombia',
-    'Junior Developer at Buen Data · Bogotá, Colombia',
+  /** Línea de contacto del pie. */
+  contactLine: L(
+    'Escríbeme: respondo por correo o por LinkedIn.',
+    'Write to me: I reply by email or on LinkedIn.',
   ),
 
   intro: L(
@@ -169,23 +155,15 @@ const raw = {
     lead: L('Construyo aplicaciones web', 'I build web applications that are'),
     highlight: L('rápidas, seguras y listas para producción', 'fast, secure and production-ready'),
     tail: L(
-      'De la interfaz a la base de datos y el despliegue, con pruebas automatizadas y buenas prácticas de seguridad.',
-      'From the interface to the database and deployment, with automated tests and solid security practices.',
+      'Con pruebas automatizadas, buenas prácticas de seguridad y foco en el rendimiento.',
+      'With automated tests, solid security practices and a focus on performance.',
     ),
   },
-  now: {
-    company: 'Buen Data',
-    monogram: 'BD',
-    logo: 'buen-data',
-    role: L('Desarrollador Junior', 'Junior Developer'),
-    note: L('Moodle Partner Premium · Bogotá, Colombia', 'Moodle Premium Partner · Bogotá, Colombia'),
-    since: '2026-12',
-  },
   pipeline: [
-    { label: L('INTERFAZ', 'INTERFACE'), sub: 'React · Next.js' },
-    { label: 'API', sub: 'Node.js · REST' },
-    { label: L('DATOS', 'DATA'), sub: 'Postgres · Mongo' },
-    { label: L('DESPLIEGUE', 'DEPLOY'), sub: 'Docker · CI/CD' },
+    { label: L('INTERFAZ', 'INTERFACE'), sub: 'responsive' },
+    { label: 'API', sub: L('REST · segura', 'REST · secure') },
+    { label: L('DATOS', 'DATA'), sub: 'SQL · NoSQL' },
+    { label: L('DESPLIEGUE', 'DEPLOY'), sub: L('contenedores', 'containers') },
   ],
   focus: [
     { icon: 'cart', label: L('E-commerce con pagos', 'E-commerce + payments') },
@@ -197,76 +175,19 @@ const raw = {
     { name: L('Español', 'Spanish'), level: L('Nativo', 'Native'), steps: 6 },
     { name: L('Inglés', 'English'), level: L('B1 · lectura técnica', 'B1 · technical reading'), steps: 3 },
   ],
-  studies: [
-    {
-      key: L('FORMACIÓN', 'EDUCATION'),
-      title: L('Ingeniería de Software', 'Software Engineering'),
-      sub: L(
-        'Politécnico Grancolombiano · requisitos culminados (oct. 2026)',
-        'Politécnico Grancolombiano · requirements completed (Oct 2026)',
-      ),
-    },
-    {
-      key: L('BASE', 'FOUNDATION'),
-      title: L('Tecnólogo ADSI', 'Systems Analysis Technologist'),
-      sub: L('SENA · 2022 · +100 cursos de desarrollo', 'SENA · 2022 · 100+ development courses'),
-    },
-  ],
-
-  boot: [
-    { tag: 'run', text: L('init perfil --user omarhernandezrey', 'init profile --user omarhernandezrey') },
-    { tag: 'ok', text: 'stack: react · next.js · typescript · node.js' },
-    { tag: 'ok', text: L('datos: postgresql · mongodb · redis', 'data: postgresql · mongodb · redis') },
-    {
-      tag: 'ok',
-      text: L('entrega: docker · ci/cd · pruebas automatizadas', 'delivery: docker · ci/cd · automated tests'),
-    },
-    { tag: 'live', text: L('hoy: desarrollador junior · buen data', 'now: junior developer · buen data') },
+  /** Prácticas de trabajo: cinta continua bajo la cabecera. */
+  practices: [
+    L('Arquitectura limpia', 'Clean architecture'),
+    'SOLID',
+    L('Patrones de diseño', 'Design patterns'),
+    'Code review',
+    L('Documentación técnica', 'Technical documentation'),
+    'OpenAPI / Swagger',
+    'Scrum',
+    'Kanban',
   ],
 
   orbit: ['FRONT', 'BACK', 'DATA', L('IA', 'AI'), 'OPS'],
-
-  dossier: [
-    {
-      key: L('ROL', 'ROLE'),
-      value: L(
-        'Full Stack — de la interfaz a la base de datos y el despliegue',
-        'Full Stack — from the interface to the database and deployment',
-      ),
-    },
-    {
-      key: L('HOY', 'NOW'),
-      value: L(
-        'Desarrollador Junior en Buen Data · Moodle Partner Premium',
-        'Junior Developer at Buen Data · Moodle Premium Partner',
-      ),
-    },
-    {
-      key: L('FOCO', 'FOCUS'),
-      value: L(
-        'E-commerce con pagos, SEO técnico, APIs REST y agentes de IA local',
-        'E-commerce with payments, technical SEO, REST APIs and local AI agents',
-      ),
-    },
-    {
-      key: L('FORMACIÓN', 'EDUCATION'),
-      value: L(
-        'Ingeniería de Software · Politécnico Grancolombiano · requisitos culminados (oct. 2026)',
-        'Software Engineering · Politécnico Grancolombiano · requirements completed (Oct 2026)',
-      ),
-    },
-    {
-      key: L('BASE', 'FOUNDATION'),
-      value: L(
-        'Tecnólogo ADSI · SENA (2022) · +100 cursos de desarrollo',
-        'Technologist in Systems Analysis · SENA (2022) · 100+ development courses',
-      ),
-    },
-    {
-      key: L('IDIOMAS', 'LANGUAGES'),
-      value: L('Español nativo · Inglés B1 (lectura técnica)', 'Native Spanish · English B1 (technical reading)'),
-    },
-  ],
 
   links: [
     { label: L('PORTAFOLIO', 'PORTFOLIO'), href: 'https://omarhernandezrey.com', caption: 'omarhernandezrey.com' },
@@ -275,7 +196,6 @@ const raw = {
       href: 'https://www.linkedin.com/in/omar-hernandez-rey',
       caption: 'in/omar-hernandez-rey',
     },
-    { label: 'EMAIL', href: 'mailto:omarhernandezrey@gmail.com', caption: 'omarhernandezrey@gmail.com' },
   ] as readonly RawLink[],
 
   experience: [
@@ -298,6 +218,7 @@ const raw = {
       company: 'Tienda Lizz',
       monogram: 'TL',
       logo: 'tienda-lizz',
+      logoBleed: true,
       kind: 'freelance',
       role: L('Desarrollador Full Stack · Freelance', 'Full Stack Developer · Freelance'),
       place: L('Bogotá · e-commerce', 'Bogotá · e-commerce'),
@@ -313,6 +234,7 @@ const raw = {
       company: 'TIVIT Colombia',
       monogram: 'TV',
       logo: 'tivit',
+      logoBleed: true,
       kind: 'apprentice',
       role: L('Aprendiz · Desarrollo de Software', 'Apprentice · Software Development'),
       place: L('Bogotá · servicios de TI', 'Bogotá · IT services'),
@@ -382,11 +304,11 @@ const raw = {
       ],
     },
     {
-      label: L('IA · MÉTODO', 'AI · METHOD'),
+      label: L('IA', 'AI'),
       items: [
         { name: L('Ollama · LLM local', 'Ollama · local LLM'), icon: 'ollama' },
         { name: L('Agentes con herramientas', 'Tool-using agents') },
-        { name: 'Scrum' },
+        { name: L('Memoria semántica', 'Semantic memory') },
       ],
     },
   ] as readonly RawStackRow[],
@@ -451,103 +373,19 @@ const raw = {
     },
   ] as readonly RawProject[],
 
-  /** Sitios en producción: una tarjeta enlazada por cada uno. */
+  /** Sitios de clientes en producción: una ficha enlazada por cada uno. */
   live: [
     {
       name: 'Tienda Lizz',
-      kind: L('E-commerce · bolsos de cuero', 'E-commerce · leather handbags'),
+      kind: L('Tienda en línea · cliente', 'Online store · client'),
       href: 'https://tienda-lizz-io.vercel.app',
     },
     {
       name: 'Roxana Enfermera',
-      kind: L('Sitio comercial · SEO 100/100', 'Business site · SEO 100/100'),
+      kind: L('Sitio de servicios · cliente', 'Services site · client'),
       href: 'https://enfermeria-roxana.vercel.app',
     },
-    {
-      name: 'Diccionario Dev',
-      kind: L('Plataforma con API pública', 'Platform with a public API'),
-      href: 'https://diccionario-dev-xi.vercel.app',
-    },
   ] as readonly RawLiveSite[],
-
-  timeline: [
-    {
-      title: 'TIVIT Colombia',
-      role: L('Aprendiz · Desarrollo de Software', 'Apprentice · Software Development'),
-      detail: L('Oracle en QA · soporte backend Java · DevOps', 'Oracle in QA · Java backend support · DevOps'),
-      kind: 'work',
-      start: '2022-05',
-      end: '2022-11',
-    },
-    {
-      title: 'SENA',
-      role: L('Tecnólogo ADSI', 'Technologist · Systems Analysis'),
-      detail: L(
-        'Análisis y Desarrollo de Sistemas de Información',
-        'Information Systems Analysis and Development',
-      ),
-      kind: 'education',
-      start: '2022-11',
-      end: '2022-11',
-    },
-    {
-      title: L('Formación continua', 'Continuous learning'),
-      role: 'Platzi · MinTIC · SENA · IBM',
-      detail: L(
-        '+100 cursos completados en desarrollo de software',
-        '100+ software development courses completed',
-      ),
-      kind: 'learning',
-      start: '2022-01',
-      end: 'now',
-    },
-    {
-      title: 'Tienda Lizz',
-      role: 'Freelance · e-commerce',
-      detail: L(
-        'Catálogo de 50 productos · carrito · checkout en 3 pasos',
-        '50-product catalog · cart · 3-step checkout',
-      ),
-      kind: 'freelance',
-      start: '2024-11',
-      end: '2025-09',
-    },
-    {
-      title: 'Roxana Enfermera',
-      role: L('Freelance · sitio comercial', 'Freelance · business site'),
-      detail: L('SEO 100/100 · rendimiento móvil 96/100', 'SEO 100/100 · mobile performance 96/100'),
-      kind: 'freelance',
-      start: '2024-12',
-      end: '2026-01',
-    },
-    {
-      title: L('Proyectos propios', 'Own projects'),
-      role: 'FlexiCommerce · JARVIS Local',
-      detail: L(
-        'E-commerce con pagos reales · agente de IA local',
-        'E-commerce with real payments · local AI agent',
-      ),
-      kind: 'project',
-      start: '2026-02',
-      end: 'now',
-    },
-    {
-      title: 'Politécnico Grancolombiano',
-      role: L('Ingeniería de Software', 'Software Engineering'),
-      detail: L('Requisitos de grado culminados', 'Degree requirements completed'),
-      kind: 'education',
-      start: '2026-10',
-      end: '2026-10',
-    },
-    {
-      title: 'Buen Data',
-      role: L('Desarrollador Junior', 'Junior Developer'),
-      detail: 'Moodle · PHP · JavaScript · Python',
-      kind: 'work',
-      start: '2026-12',
-      end: 'now',
-    },
-  ] as readonly RawTimelineEntry[],
 
   education: {
     stats: [
@@ -565,28 +403,11 @@ const raw = {
         note: L('Requisitos culminados · ceremonia en 2027', 'Requirements completed · ceremony in 2027'),
       },
       {
-        level: L('TECNOLOGÍA', 'TECHNOLOGIST'),
-        title: L(
-          'Análisis y Desarrollo de Sistemas de Información',
-          'Information Systems Analysis and Development',
-        ),
-        institution: 'SENA',
-        logo: 'sena',
-        note: L('Titulado · nov. 2022', 'Graduated · Nov 2022'),
-      },
-      {
         level: L('RUTA', 'TRACK'),
         title: L('Desarrollo Web Full Stack', 'Full Stack Web Development'),
         institution: 'Platzi',
         icon: 'platzi',
         note: L('Carrera completa · 2020 – 2025', 'Full track · 2020 – 2025'),
-      },
-      {
-        level: 'BOOTCAMP',
-        title: L('Desarrollo Web Full Stack', 'Full Stack Web Development'),
-        institution: 'Talento Tech Bogotá · MinTIC',
-        logo: 'talento-tech',
-        note: L('159 horas · ago. 2024', '159 hours · Aug 2024'),
       },
     ] as readonly RawDegree[],
     certificates: [
@@ -640,7 +461,6 @@ export type StackRow = Profile['stack'][number];
 export type Project = Profile['projects'][number];
 export type Experience = Profile['experience'][number];
 export type LiveSite = Profile['live'][number];
-export type TimelineEntry = Profile['timeline'][number];
 export type Degree = Profile['education']['degrees'][number];
 export type Certificate = Profile['education']['certificates'][number];
 

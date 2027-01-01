@@ -1,12 +1,11 @@
 /**
- * Cabecera del perfil: terminal que se escribe sola, nombre con degradado y
- * glitch, un «átomo» con el stack principal orbitando en 3D y cifras que
- * ruedan como un contador.
+ * Cabecera del perfil: identidad y nada más. Terminal que se escribe sola
+ * (índice de las secciones), nombre con degradado y glitch, y un «átomo» con
+ * el stack principal orbitando en 3D.
  */
 import type { Theme } from '../config/theme.ts';
-import { checkMark, esc, gridPattern, icon, n, svgDocument, text } from '../core/svg.ts';
+import { esc, gridPattern, icon, n, svgDocument, text } from '../core/svg.ts';
 import { measure } from '../core/text.ts';
-import { fmt } from '../data/stats.ts';
 import { MOBILE_W, type CardContext } from './context.ts';
 
 /** Generador determinista: mismo dibujo en cada build (sin ruido en git). */
@@ -75,15 +74,17 @@ function atom(t: Theme, o: AtomOptions): string {
       // inversas lo mantienen derecho y sin deformar.
       const chips = orbit.icons
         .map((slug, ii) => {
-          const delay = -((orbit.seconds / orbit.icons.length) * ii + oi * 1.3);
-          const timing = `animation-duration:${orbit.seconds}s;animation-delay:${n(delay)}s`;
+          // Fase fija de cada icono: repartidos en la órbita también sin animación.
+          const phase = Math.round((360 / orbit.icons.length) * ii + oi * 40);
+          const timing = `animation-duration:${orbit.seconds}s`;
+          const depthDelay = -(((phase % 360) / 360) * orbit.seconds);
           const size = o.chip * 0.95;
           return [
             `<g class="orb" style="${timing}">`,
-            `<g transform="translate(${orbit.radius} 0)">`,
+            `<g transform="rotate(${phase}) translate(${orbit.radius} 0) rotate(${-phase})">`,
             `<g class="unorb" style="${timing}">`,
             `<g transform="scale(1 ${n(1 / orbit.squash)}) rotate(${-orbit.tilt})">`,
-            `<g class="depth" style="${timing}">`,
+            `<g class="depth" style="${timing};animation-delay:${n(depthDelay)}s">`,
             `<circle r="${o.chip}" fill="${t.panelAlt}" stroke="${t.accent}" stroke-width="1.3"/>`,
             icon(slug, -size / 2, -size / 2, size, t.ink),
             `</g></g></g></g></g>`,
@@ -140,146 +141,6 @@ const ATOM_CSS = `
 @keyframes meridian{from{transform:scaleX(1)}to{transform:scaleX(-1)}}
 .halo{transform-box:fill-box;transform-origin:center;animation:halo 3s ease-out infinite}
 @keyframes halo{from{transform:scale(1);opacity:.8}to{transform:scale(2.1);opacity:0}}`;
-
-// ---------------------------------------------------------------------------
-// Contador: cada dígito rueda hasta su valor final.
-// ---------------------------------------------------------------------------
-
-interface OdometerResult {
-  readonly svg: string;
-  readonly width: number;
-  /** Dígitos usados: para generar solo los keyframes necesarios. */
-  readonly steps: ReadonlySet<number>;
-}
-
-function odometer(id: string, x: number, baseline: number, value: string, size: number, fill: string, delay: number): OdometerResult {
-  const lineH = Math.round(size * 1.15);
-  const cell = Math.max(...'0123456789'.split('').map((d) => measure(d, 'display-700', size)));
-  const steps = new Set<number>();
-  let cx = x;
-  let digitIndex = 0;
-  const out = [...value].map((ch) => {
-    if (!/\d/.test(ch)) {
-      const w = measure(ch, 'display-700', size);
-      const glyph = text(cx, baseline, ch, { cls: 'd7', size, fill });
-      cx += w;
-      return glyph;
-    }
-    // Pila 0‥9 y luego 0‥d; el último (el valor real) queda en la línea base,
-    // así sin animación se lee la cifra correcta.
-    const d = Number(ch);
-    const seq = [...Array.from({ length: 10 }, (_, i) => i), ...Array.from({ length: d + 1 }, (_, i) => i)];
-    steps.add(seq.length - 1);
-    const stack = seq
-      .map((digit, i) =>
-        text(cx + cell / 2, baseline - (seq.length - 1 - i) * lineH, String(digit), { cls: 'd7', size, fill, anchor: 'middle' }),
-      )
-      .join('');
-    const column = `<g class="od od${seq.length - 1}" style="animation-delay:${n(delay + digitIndex * 0.12)}s">${stack}</g>`;
-    cx += cell;
-    digitIndex += 1;
-    return column;
-  });
-  const width = cx - x;
-  const clip = `<clipPath id="${id}"><rect x="${n(x - 2)}" y="${n(baseline - size * 0.86)}" width="${n(width + 4)}" height="${n(size * 1.1)}"/></clipPath>`;
-  return { svg: `${clip}<g clip-path="url(#${id})">${out.join('')}</g>`, width, steps };
-}
-
-function odometerCss(size: number, steps: ReadonlySet<number>): string {
-  const lineH = Math.round(size * 1.15);
-  return [
-    `.od{animation-duration:2s;animation-timing-function:cubic-bezier(.16,.84,.24,1);animation-fill-mode:both}`,
-    ...[...steps].map((k) => `.od${k}{animation-name:od${k}}@keyframes od${k}{from{transform:translateY(${k * lineH}px)}}`),
-  ].join('\n');
-}
-
-// ---------------------------------------------------------------------------
-// Fichas de cifras con adorno propio.
-// ---------------------------------------------------------------------------
-
-type Adorn = 'spark' | 'check' | 'gauge' | 'langs';
-
-interface Kpi {
-  readonly label: string;
-  readonly value: string;
-  readonly adorn: Adorn;
-}
-
-function kpis({ profile: p, ui, stats }: CardContext): Kpi[] {
-  return [
-    { label: ui.header.contributions, value: fmt(stats.total, ui.locale), adorn: 'spark' },
-    { label: ui.header.tests, value: fmt(p.automatedTests, ui.locale), adorn: 'check' },
-    { label: ui.header.seo, value: '100/100', adorn: 'gauge' },
-    { label: ui.telemetry.publicRepos, value: fmt(stats.publicRepos, ui.locale), adorn: 'langs' },
-  ];
-}
-
-function adornment(kind: Adorn, ctx: CardContext, right: number, cy: number, room: number): string {
-  if (room < 30) return '';
-  const { theme: t, stats } = ctx;
-  switch (kind) {
-    case 'spark': {
-      const w = Math.min(62, room);
-      const h = 22;
-      const weeks = stats.weekly.slice(-26);
-      const max = Math.max(1, ...weeks);
-      const pts = weeks.map((v, i) => `${n(right - w + (i / (weeks.length - 1)) * w)},${n(cy + h / 2 - (v / max) * h)}`);
-      const last = pts.at(-1)?.split(',') ?? ['0', '0'];
-      return `<polyline class="draw" points="${pts.join(' ')}" stroke="${t.accent}" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" pathLength="100" stroke-dasharray="100"/><circle class="blink" cx="${last[0]}" cy="${last[1]}" r="2.5" fill="${t.accentFill}"/>`;
-    }
-    case 'check':
-      return `<circle cx="${right - 13}" cy="${cy}" r="13" fill="${t.accentFill}"/>${checkMark(right - 19.5, cy - 6, 12, t.onAccent, 2.2)}<circle class="halo" cx="${right - 13}" cy="${cy}" r="13" stroke="${t.accent}" stroke-width="1.2"/>`;
-    case 'gauge':
-      return `<circle cx="${right - 13}" cy="${cy}" r="12" stroke="${t.line}" stroke-width="3"/><circle class="draw" cx="${right - 13}" cy="${cy}" r="12" stroke="${t.accent}" stroke-width="3" stroke-linecap="round" pathLength="100" stroke-dasharray="100" transform="rotate(-90 ${right - 13} ${cy})"/>`;
-    case 'langs': {
-      const w = Math.min(62, room);
-      const total = stats.languages.reduce((s, l) => s + l.count, 0) || 1;
-      let x = right - w;
-      return stats.languages
-        .map((l, i) => {
-          const seg = (w * l.count) / total;
-          const out = `<rect class="seg" style="animation-delay:${n(2 + i * 0.1)}s" x="${n(x)}" y="${cy - 4}" width="${n(Math.max(0, seg - 1.5))}" height="8" rx="2" fill="${t.series[i % t.series.length]}"/>`;
-          x += seg;
-          return out;
-        })
-        .join('');
-    }
-  }
-}
-
-interface TileBox {
-  readonly x: number;
-  readonly y: number;
-  readonly w: number;
-  readonly h: number;
-}
-
-function kpiTile(ctx: CardContext, k: Kpi, i: number, box: TileBox, size: number): { svg: string; steps: ReadonlySet<number> } {
-  const { theme: t } = ctx;
-  const { x, y, w, h } = box;
-  const od = odometer(`kpi${i}`, x + 16, y + h - 16, k.value, size, i === 0 ? t.accent : t.ink, 1.2 + i * 0.25);
-  const room = w - 32 - od.width - 12;
-  return {
-    steps: od.steps,
-    svg: [
-      `<g class="tile" style="animation-delay:${n(0.9 + i * 0.14)}s">`,
-      `<rect x="${n(x)}" y="${y}" width="${n(w)}" height="${h}" rx="12" fill="${t.panelAlt}" fill-opacity=".78" stroke="${t.line}"/>`,
-      `<path d="M${n(x + 12)} ${y}H${n(x + 44)}" stroke="${t.accent}" stroke-width="2" stroke-linecap="round"/>`,
-      text(x + 16, y + 23, k.label.toUpperCase(), { cls: 'm7', size: 9.5, fill: t.inkMute, spacing: measure(k.label, 'mono-700', 9.5, 1.2) > w - 32 ? 0.5 : 1.2 }),
-      od.svg,
-      adornment(k.adorn, ctx, x + w - 16, y + h - 27, room),
-      '</g>',
-    ].join(''),
-  };
-}
-
-const TILE_CSS = `
-.tile{animation:tile .7s cubic-bezier(.2,.7,.2,1) both}
-@keyframes tile{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-.draw{animation:draw 1.8s cubic-bezier(.3,.7,.2,1) 1.6s both}
-@keyframes draw{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
-.seg{transform-box:fill-box;transform-origin:0 50%;animation:seg .7s cubic-bezier(.2,.7,.2,1) both}
-@keyframes seg{from{transform:scaleX(0)}to{transform:scaleX(1)}}`;
 
 // ---------------------------------------------------------------------------
 // Nombre: degradado, eco en contorno, glitch ocasional y destello.
@@ -348,6 +209,20 @@ const FX_CSS = `
 .drift{animation:drift 16s ease-in-out infinite alternate}
 @keyframes drift{from{transform:translate(0,0)}to{transform:translate(60px,-26px)}}`;
 
+/** Líneas de la terminal: el índice de lo que viene debajo. */
+function bootLines({ ui }: CardContext): { tag: string; text: string }[] {
+  const titles = Object.values(ui.sections).map((s) => s.title.toLowerCase());
+  const half = Math.ceil(titles.length / 2);
+  const b = ui.header.boot;
+  return [
+    { tag: 'run', text: b.init },
+    { tag: 'ok', text: `${b.modules}: ${titles.slice(0, half).join(' · ')}` },
+    { tag: 'ok', text: `${b.modules}: ${titles.slice(half).join(' · ')}` },
+    { tag: 'ok', text: b.loaded(titles.length) },
+    { tag: 'live', text: b.live },
+  ];
+}
+
 function coreIcons(ctx: CardContext): string[] {
   return ctx.profile.stack.flatMap((row) => row.items.filter((item) => item.core && item.icon).map((item) => item.icon as string));
 }
@@ -366,7 +241,7 @@ export function renderHeader(ctx: CardContext): string {
   if (ctx.vp === 'mobile') return renderHeaderMobile(ctx);
   const { theme: t, profile: p, ui, buildDate } = ctx;
   const W = 1000;
-  const H = 478;
+  const H = 392;
   const PAD = 40;
   const scene = { cx: 800, cy: 214 } as const;
 
@@ -387,7 +262,8 @@ export function renderHeader(ctx: CardContext): string {
   const tagColor: Record<string, string> = { run: t.cyan, ok: t.accent, live: t.orange };
   const tagW = measure('[live] ', 'mono-700', 12);
   let clock = 0.5;
-  const lines = p.boot
+  const boot = bootLines(ctx);
+  const lines = boot
     .map((line, i) => {
       const y = term.y + 50 + i * 18.5;
       const tag = `[${line.tag.padStart(3, ' ').padEnd(4, ' ')}]`;
@@ -396,9 +272,9 @@ export function renderHeader(ctx: CardContext): string {
       return `<g class="tag" style="animation-delay:${n(start)}s">${text(term.x + 18, y, tag, { cls: 'm7', size: 12, fill: tagColor[line.tag] ?? t.inkSoft })}</g>${typed(term.x + 18 + tagW, y, line.text, 12.5, t.inkSoft, start + 0.18, 0.016)}`;
     })
     .join('');
-  const lastLine = p.boot.at(-1)?.text ?? '';
+  const lastLine = boot.at(-1)?.text ?? '';
   const caretX = term.x + 18 + tagW + measure(lastLine, 'mono-400', 12.5) + 6;
-  const caretY = term.y + 50 + (p.boot.length - 1) * 18.5;
+  const caretY = term.y + 50 + (boot.length - 1) * 18.5;
   const terminal = [
     `<rect x="${term.x}" y="${term.y}" width="${term.w}" height="${term.h}" rx="12" fill="${t.panelAlt}" fill-opacity=".72" stroke="${t.line}"/>`,
     `<path d="M${term.x} ${term.y + 26}H${term.x + term.w}" stroke="${t.line}"/>`,
@@ -424,20 +300,7 @@ export function renderHeader(ctx: CardContext): string {
     text(scene.cx, 352, legend, { cls: 'm7', size: 10.5, fill: t.inkMute, anchor: 'middle', spacing: 1.6 }),
   ].join('');
 
-  // --- Cifras ------------------------------------------------------------
-  const gap = 14;
-  const tileW = (W - PAD * 2 - gap * 3) / 4;
-  const steps = new Set<number>();
-  const tiles = kpis(ctx)
-    .map((k, i) => {
-      const tile = kpiTile(ctx, k, i, { x: PAD + i * (tileW + gap), y: 384, w: tileW, h: 72 }, 30);
-      tile.steps.forEach((s) => steps.add(s));
-      return tile.svg;
-    })
-    .join('');
-
-  const css = `${name.css}${ATOM_CSS}${TILE_CSS}${FX_CSS}
-${odometerCss(30, steps)}
+  const css = `${name.css}${ATOM_CSS}${FX_CSS}
 .scan{animation:scan 7s linear infinite}
 @keyframes scan{from{transform:translateY(-120px)}to{transform:translateY(${H + 40}px)}}`;
 
@@ -445,7 +308,7 @@ ${odometerCss(30, steps)}
     name.defs,
     atomDefs(t, scene.cx, scene.cy, 158),
     gridPattern('grid', 24, t.line, t.gridOpacity),
-    `<radialGradient id="aura2" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(120 430) scale(360)"><stop stop-color="${t.cyan}" stop-opacity=".1"/><stop offset="1" stop-color="${t.cyan}" stop-opacity="0"/></radialGradient>`,
+    `<radialGradient id="aura2" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(120 360) scale(340)"><stop stop-color="${t.cyan}" stop-opacity=".1"/><stop offset="1" stop-color="${t.cyan}" stop-opacity="0"/></radialGradient>`,
     `<linearGradient id="scanGrad" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${t.accentFill}" stop-opacity="0"/><stop offset=".5" stop-color="${t.accentFill}" stop-opacity="${t.scanOpacity}"/><stop offset="1" stop-color="${t.accentFill}" stop-opacity="0"/></linearGradient>`,
     `<linearGradient id="rim" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${W}" y2="${H}"><stop stop-color="${t.accent}" stop-opacity=".75"/><stop offset=".3" stop-color="${t.line}"/><stop offset=".75" stop-color="${t.line}"/><stop offset="1" stop-color="${t.cyan}" stop-opacity=".6"/></linearGradient>`,
     `<clipPath id="panel"><rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="22"/></clipPath>`,
@@ -465,7 +328,6 @@ ${odometerCss(30, steps)}
     terminal,
     name.svg,
     role,
-    tiles,
   ].join('\n');
 
   return svgDocument({
@@ -481,7 +343,7 @@ ${odometerCss(30, steps)}
   });
 }
 
-/** Cabecera para teléfono: átomo arriba, nombre grande y cifras en 2 × 2. */
+/** Cabecera para teléfono: átomo arriba, nombre grande y estado del sistema. */
 function renderHeaderMobile(ctx: CardContext): string {
   const { theme: t, profile: p, ui } = ctx;
   const MW = MOBILE_W;
@@ -509,8 +371,8 @@ function renderHeaderMobile(ctx: CardContext): string {
     ...roleLines.map((line, i) => text(PAD + 14, 389 + i * 22, line, { cls: 'd5', size: 16.5, fill: t.inkSoft })),
   ].join('');
 
-  // Estado actual: la última línea de la terminal, como ficha.
-  const live = p.boot.at(-1)?.text ?? '';
+  // La última línea de la terminal, como ficha.
+  const live = bootLines(ctx).at(-1)?.text ?? '';
   const pillY = 374 + roleLines.length * 22 + 14;
   const pill = [
     `<rect x="${PAD}" y="${pillY}" width="${n(Math.min(MW - PAD * 2, measure(live, 'mono-400', 11.5) + 40))}" height="30" rx="15" fill="${t.panelAlt}" fill-opacity=".78" stroke="${t.line}"/>`,
@@ -519,28 +381,9 @@ function renderHeaderMobile(ctx: CardContext): string {
     typed(PAD + 27, pillY + 19, live, 11.5, t.inkSoft, 1.6, 0.03),
   ].join('');
 
-  const gap = 10;
-  const tileW = (MW - PAD * 2 - gap) / 2;
-  const tileH = 66;
-  const tilesTop = pillY + 46;
-  const steps = new Set<number>();
-  const tiles = kpis(ctx)
-    .map((k, i) => {
-      const tile = kpiTile(
-        ctx,
-        k,
-        i,
-        { x: PAD + (i % 2) * (tileW + gap), y: tilesTop + Math.floor(i / 2) * (tileH + gap), w: tileW, h: tileH },
-        26,
-      );
-      tile.steps.forEach((s) => steps.add(s));
-      return tile.svg;
-    })
-    .join('');
-  const MH = tilesTop + 2 * tileH + gap + PAD;
+  const MH = pillY + 30 + PAD;
 
-  const css = `${name.css}${ATOM_CSS}${TILE_CSS}${FX_CSS}
-${odometerCss(26, steps)}
+  const css = `${name.css}${ATOM_CSS}${FX_CSS}
 .scan{animation:scan 7s linear infinite}
 @keyframes scan{from{transform:translateY(-120px)}to{transform:translateY(${MH + 40}px)}}`;
 
@@ -566,7 +409,6 @@ ${odometerCss(26, steps)}
     name.svg,
     role,
     pill,
-    tiles,
   ].join('\n');
 
   return svgDocument({

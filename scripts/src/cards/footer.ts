@@ -43,7 +43,7 @@ export function renderFooter(ctx: CardContext): string {
     text(60, 48, ui.footer.channel, { cls: 'm7', size: 11, fill: t.orange, spacing: 1.6 }),
     text(44, 108, ui.footer.headline, { cls: 'd7', size: 42, fill: t.ink, spacing: -1 }),
     `<rect class="caret" x="${n(44 + measure(ui.footer.headline, 'display-700', 42, -1) + 10)}" y="76" width="5" height="36" fill="${t.accentFill}"/>`,
-    text(44, 142, p.status, { cls: 'd5', size: 16, fill: t.inkSoft }),
+    text(44, 142, p.contactLine, { cls: 'd5', size: 16, fill: t.inkSoft }),
     `<rect x="44" y="160" width="${n(measure(p.email, 'mono-700', 14) + 32)}" height="34" rx="9" fill="${t.panelAlt}" stroke="${t.line}"/>`,
     `<rect class="edge" x="44" y="160" width="${n(measure(p.email, 'mono-700', 14) + 32)}" height="34" rx="9" stroke="${t.accent}" stroke-width="1.5" pathLength="100" stroke-dasharray="30 70"/>`,
     text(60, 182, p.email, { cls: 'm7', size: 14, fill: t.accent }),
@@ -62,7 +62,7 @@ export function renderFooter(ctx: CardContext): string {
     width: W,
     height: H,
     title: ui.footer.headline,
-    desc: `${p.status}. ${ui.footer.contact}: ${p.email}`,
+    desc: `${p.contactLine}. ${ui.footer.contact}: ${p.email}`,
     theme: t,
     fonts: ['display-500', 'display-700', 'mono-400', 'mono-700'],
     css: CSS,
@@ -84,7 +84,7 @@ function renderFooterMobile({ theme: t, profile: p, ui, buildDate }: CardContext
         `<circle class="wave" style="animation-delay:${n(i)}s" cx="${sx}" cy="${sy}" r="34" stroke="${t.accent}" stroke-width="1.5"/>`,
     )
     .join('');
-  const statusLines = wrap(p.status, 'display-500', 15.5, inner).slice(0, 3);
+  const statusLines = wrap(p.contactLine, 'display-500', 15.5, inner).slice(0, 3);
   const statusTop = 104 + (ui.footer.headlineLines.length - 1) * 36 + 36;
   const mailTop = statusTop + (statusLines.length - 1) * 22 + 20;
   const mailSize = 13;
@@ -119,7 +119,7 @@ function renderFooterMobile({ theme: t, profile: p, ui, buildDate }: CardContext
     width: MW,
     height: MH,
     title: ui.footer.headline,
-    desc: `${p.status}. ${ui.footer.contact}: ${p.email}`,
+    desc: `${p.contactLine}. ${ui.footer.contact}: ${p.email}`,
     theme: t,
     fonts: ['display-500', 'display-700', 'mono-400', 'mono-700'],
     css: CSS,

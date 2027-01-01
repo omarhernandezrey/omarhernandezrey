@@ -1,3 +1,4 @@
+import { odometer, odometerCss } from '../core/odometer.ts';
 import { n, panelFrame, svgDocument, text } from '../core/svg.ts';
 import { measure } from '../core/text.ts';
 import { fmt, formatDate, monthShort } from '../data/stats.ts';
@@ -49,16 +50,14 @@ export function renderTelemetry(ctx: CardContext): string {
   const kpis = kpiList(ctx);
   const cellW = 190;
   const cellH = 76;
+  const steps = new Set<number>();
   const kpiOut = kpis
     .map((k, i) => {
       const x = PAD + (i % 2) * cellW;
       const y = 76 + Math.floor(i / 2) * cellH;
-      return `<g class="kpi" style="animation-delay:${n(i * 0.1)}s">${text(x, y + 34, k.value, {
-        cls: 'd7',
-        size: 32,
-        fill: k.hl ? t.accent : t.ink,
-        spacing: -0.5,
-      })}${text(x, y + 54, k.label, { cls: 'm4', size: 10.5, fill: t.inkMute })}</g>`;
+      const od = odometer(`k${i}`, x, y + 34, k.value, 32, k.hl ? t.accent : t.ink, 0.4 + i * 0.15);
+      od.steps.forEach((st) => steps.add(st));
+      return `<g class="kpi" style="animation-delay:${n(i * 0.1)}s">${od.svg}${text(x, y + 54, k.label, { cls: 'm4', size: 10.5, fill: t.inkMute })}</g>`;
     })
     .join('');
 
@@ -144,6 +143,7 @@ export function renderTelemetry(ctx: CardContext): string {
 
   const travel = WAVE.x1 - WAVE.x0 - 2;
   const css = `${CSS_BASE}
+${odometerCss(32, steps)}
 @keyframes head{0%{transform:translateX(0);opacity:0}5%{opacity:.7}95%{opacity:.7}100%{transform:translateX(${n(travel)}px);opacity:0}}`;
 
   const frame = panelFrame(t, W, H, 18);
@@ -188,16 +188,14 @@ function renderTelemetryMobile(ctx: CardContext): string {
   const cellW = inner / 2;
   const cellH = 68;
   const kpiTop = 82;
+  const steps = new Set<number>();
   const kpiOut = kpis
     .map((k, i) => {
       const x = MPAD + (i % 2) * cellW;
       const y = kpiTop + Math.floor(i / 2) * cellH;
-      return `<g class="kpi" style="animation-delay:${n(i * 0.1)}s">${text(x, y + 30, k.value, {
-        cls: 'd7',
-        size: 29,
-        fill: k.hl ? t.accent : t.ink,
-        spacing: -0.5,
-      })}${text(x, y + 49, k.label, { cls: 'm4', size: 11, fill: t.inkMute })}</g>`;
+      const od = odometer(`k${i}`, x, y + 30, k.value, 29, k.hl ? t.accent : t.ink, 0.4 + i * 0.15);
+      od.steps.forEach((st) => steps.add(st));
+      return `<g class="kpi" style="animation-delay:${n(i * 0.1)}s">${od.svg}${text(x, y + 49, k.label, { cls: 'm4', size: 11, fill: t.inkMute })}</g>`;
     })
     .join('');
 
@@ -290,6 +288,7 @@ function renderTelemetryMobile(ctx: CardContext): string {
   const MH = ly + 26;
   const travel = wave.x1 - wave.x0 - 2;
   const css = `${CSS_BASE}
+${odometerCss(29, steps)}
 @keyframes head{0%{transform:translateX(0);opacity:0}5%{opacity:.7}95%{opacity:.7}100%{transform:translateX(${n(travel)}px);opacity:0}}`;
 
   const frame = panelFrame(t, MW, MH, 16);

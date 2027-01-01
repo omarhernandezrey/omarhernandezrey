@@ -157,7 +157,7 @@ export function renderExperience(ctx: CardContext): string {
       spotlight,
       rail,
       `<g class="row" style="animation-delay:${n(i * 0.15)}s">`,
-      badge(t, PAD, top + 6, BADGE, { logo: e.logo, monogram: e.monogram, color }),
+      badge(t, PAD, top + 6, BADGE, { logo: e.logo, bleed: e.logoBleed, monogram: e.monogram, color }),
       text(x0, top + 32, e.company, { cls: 'd7', size: 25, fill: t.ink, spacing: -0.3 }),
       kindPill,
       right,
@@ -210,7 +210,7 @@ function renderExperienceMobile(ctx: CardContext): string {
       per.current
         ? `<rect class="orbit" x="${PAD - 5}" y="${top - 5}" width="${BADGE + 10}" height="${BADGE + 10}" rx="16" stroke="${t.accent}" stroke-width="1.2" stroke-dasharray="4 10" opacity=".8"/>`
         : '',
-      badge(t, PAD, top, BADGE, { logo: e.logo, monogram: e.monogram, color }),
+      badge(t, PAD, top, BADGE, { logo: e.logo, bleed: e.logoBleed, monogram: e.monogram, color }),
       text(tx, top + 20, fit(e.company, 'display-700', 20, MW - PAD - tx), { cls: 'd7', size: 20, fill: t.ink, spacing: -0.2 }),
       glyph(KIND_GLYPH[e.kind], tx, top + 31, 13, color, 1.5),
       text(tx + 19, top + 42, kindLabel, { cls: 'm7', size: 10.5, fill: color, spacing: 1.2 }),
