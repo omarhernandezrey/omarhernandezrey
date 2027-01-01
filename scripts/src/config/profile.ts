@@ -67,6 +67,8 @@ export type ProjectStatus = 'live' | 'building' | 'done';
 
 interface RawProject {
   readonly id: string;
+  /** Ilustración animada de la tarjeta (ver cards/project-art.ts). */
+  readonly art: 'shop' | 'voice' | 'api' | 'services';
   readonly name: Text;
   readonly kind: Text;
   readonly period: Text;
@@ -315,6 +317,7 @@ const raw = {
   projects: [
     {
       id: 'P/01',
+      art: 'shop',
       name: 'FlexiCommerce',
       kind: L('E-commerce full stack · web + móvil', 'Full stack e-commerce · web + mobile'),
       period: 'FEB — JUN 2026',
@@ -329,6 +332,7 @@ const raw = {
     },
     {
       id: 'P/02',
+      art: 'voice',
       name: 'JARVIS Local',
       kind: L('Asistente de IA por voz · 100% local', 'Voice AI assistant · 100% local'),
       period: L('JUL 2026 — HOY', 'JUL 2026 — NOW'),
@@ -343,6 +347,7 @@ const raw = {
     },
     {
       id: 'P/03',
+      art: 'api',
       name: 'Diccionario Dev',
       kind: L('Plataforma técnica con API pública', 'Technical platform with a public API'),
       period: L('NOV — DIC 2025', 'NOV — DEC 2025'),
@@ -358,6 +363,7 @@ const raw = {
     },
     {
       id: 'P/04',
+      art: 'services',
       name: L('Microservicios', 'Microservices'),
       kind: L('Productos e inventario · backend distribuido', 'Products and inventory · distributed backend'),
       period: 'OCT 2025',
