@@ -27,7 +27,7 @@ const es = {
     desc: (role: string, city: string) =>
       `${role}. ${city}. Stack: React, Next.js, TypeScript, Node.js, PostgreSQL y Docker.`,
   },
-  dossier: { title: 'Perfil profesional' },
+  dossier: { title: 'Perfil profesional', role: 'ROL', now: 'HOY', scope: 'FULL STACK', focus: 'FOCO', languages: 'IDIOMAS', since: 'desde' },
   experience: {
     title: 'Experiencia laboral',
     current: 'ACTUAL',
@@ -124,7 +124,7 @@ const en: Ui = {
     desc: (role: string, city: string) =>
       `${role}. ${city}. Stack: React, Next.js, TypeScript, Node.js, PostgreSQL and Docker.`,
   },
-  dossier: { title: 'Professional profile' },
+  dossier: { title: 'Professional profile', role: 'ROLE', now: 'NOW', scope: 'FULL STACK', focus: 'FOCUS', languages: 'LANGUAGES', since: 'since' },
   experience: {
     title: 'Work experience',
     current: 'CURRENT',

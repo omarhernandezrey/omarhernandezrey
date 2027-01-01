@@ -129,9 +129,7 @@ ${rows(buttons, 3)}
 ${picture({ dir, name: 'ticker', alt: ui.readme.stackAlt })}
 
 ${divider('perfil')}
-${picture({ dir, name: 'dossier', alt: ui.readme.dossierAlt })}
-
-${p.intro}
+${picture({ dir, name: 'dossier', alt: `${ui.readme.dossierAlt}. ${p.intro.replaceAll('**', '')}` })}
 
 ${divider('experiencia')}
 ${picture({ dir, name: 'experience', alt: experienceAlt })}

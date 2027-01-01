@@ -170,6 +170,9 @@ const GLYPHS = {
   cap: 'M2 9l10-4 10 4-10 4zM6 11v5c3 2.5 9 2.5 12 0v-5',
   pin: 'M12 21s-6-5.2-6-10a6 6 0 1112 0c0 4.8-6 10-6 10zM12 13.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z',
   calendar: 'M5 6h14v13H5zM5 10h14M9 4v4M15 4v4',
+  cart: 'M3 5h2.5l2 9.5h9L19 8H7M9.5 19a1 1 0 100-2 1 1 0 000 2zM16 19a1 1 0 100-2 1 1 0 000 2z',
+  search: 'M11 18a7 7 0 100-14 7 7 0 000 14zM20.5 20.5l-4.5-4.5',
+  chip: 'M8 8h8v8H8zM10 4v4M14 4v4M10 16v4M14 16v4M4 10h4M4 14h4M16 10h4M16 14h4',
 } as const;
 
 export type GlyphName = keyof typeof GLYPHS;

@@ -19,9 +19,7 @@
 
 <picture><source media="(max-width: 767px)" srcset="./assets/generated/en/divider-perfil-m.svg"><source media="(prefers-color-scheme: dark)" srcset="./assets/generated/en/divider-perfil-dark.svg"><img src="./assets/generated/en/divider-perfil-light.svg" width="100%" alt="01 · PROFILE"></picture>
 
-<picture><source media="(max-width: 767px)" srcset="./assets/generated/en/dossier-m.svg"><source media="(prefers-color-scheme: dark)" srcset="./assets/generated/en/dossier-dark.svg"><img src="./assets/generated/en/dossier-light.svg" width="100%" alt="Professional profile: role, current position, focus, education and languages"></picture>
-
-I build **fast, secure, production-ready** web applications with React, Next.js, TypeScript and Node.js: from the responsive interface and REST APIs to PostgreSQL, MongoDB, Docker and CI/CD. I have shipped e-commerce with payment gateways, sites scoring 100/100 in technical SEO and AI agents running on local models, always with automated tests and solid security practices.
+<picture><source media="(max-width: 767px)" srcset="./assets/generated/en/dossier-m.svg"><source media="(prefers-color-scheme: dark)" srcset="./assets/generated/en/dossier-dark.svg"><img src="./assets/generated/en/dossier-light.svg" width="100%" alt="Professional profile: role, current position, focus, education and languages. I build fast, secure, production-ready web applications with React, Next.js, TypeScript and Node.js: from the responsive interface and REST APIs to PostgreSQL, MongoDB, Docker and CI/CD. I have shipped e-commerce with payment gateways, sites scoring 100/100 in technical SEO and AI agents running on local models, always with automated tests and solid security practices."></picture>
 
 <br>
 

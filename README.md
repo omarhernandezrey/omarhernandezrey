@@ -19,9 +19,7 @@
 
 <picture><source media="(max-width: 767px)" srcset="./assets/generated/divider-perfil-m.svg"><source media="(prefers-color-scheme: dark)" srcset="./assets/generated/divider-perfil-dark.svg"><img src="./assets/generated/divider-perfil-light.svg" width="100%" alt="01 · PERFIL"></picture>
 
-<picture><source media="(max-width: 767px)" srcset="./assets/generated/dossier-m.svg"><source media="(prefers-color-scheme: dark)" srcset="./assets/generated/dossier-dark.svg"><img src="./assets/generated/dossier-light.svg" width="100%" alt="Perfil profesional: rol, actualidad, foco, formación e idiomas"></picture>
-
-Construyo aplicaciones web **rápidas, seguras y listas para producción** con React, Next.js, TypeScript y Node.js: desde la interfaz responsive y las APIs REST hasta PostgreSQL, MongoDB, Docker y CI/CD. He llevado a producción e-commerce con pasarelas de pago, sitios con SEO técnico 100/100 y agentes de IA con modelos locales, siempre con pruebas automatizadas y buenas prácticas de seguridad.
+<picture><source media="(max-width: 767px)" srcset="./assets/generated/dossier-m.svg"><source media="(prefers-color-scheme: dark)" srcset="./assets/generated/dossier-dark.svg"><img src="./assets/generated/dossier-light.svg" width="100%" alt="Perfil profesional: rol, actualidad, foco, formación e idiomas. Construyo aplicaciones web rápidas, seguras y listas para producción con React, Next.js, TypeScript y Node.js: desde la interfaz responsive y las APIs REST hasta PostgreSQL, MongoDB, Docker y CI/CD. He llevado a producción e-commerce con pasarelas de pago, sitios con SEO técnico 100/100 y agentes de IA con modelos locales, siempre con pruebas automatizadas y buenas prácticas de seguridad."></picture>
 
 <br>
 

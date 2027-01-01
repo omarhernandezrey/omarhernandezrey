@@ -164,6 +164,55 @@ const raw = {
     'I build **fast, secure, production-ready** web applications with React, Next.js, TypeScript and Node.js: from the responsive interface and REST APIs to PostgreSQL, MongoDB, Docker and CI/CD. I have shipped e-commerce with payment gateways, sites scoring 100/100 in technical SEO and AI agents running on local models, always with automated tests and solid security practices.',
   ),
 
+  /** Panel de perfil (bento). */
+  manifesto: {
+    lead: L('Construyo aplicaciones web', 'I build web applications that are'),
+    highlight: L('rápidas, seguras y listas para producción', 'fast, secure and production-ready'),
+    tail: L(
+      'De la interfaz a la base de datos y el despliegue, con pruebas automatizadas y buenas prácticas de seguridad.',
+      'From the interface to the database and deployment, with automated tests and solid security practices.',
+    ),
+  },
+  now: {
+    company: 'Buen Data',
+    monogram: 'BD',
+    logo: 'buen-data',
+    role: L('Desarrollador Junior', 'Junior Developer'),
+    note: L('Moodle Partner Premium · Bogotá, Colombia', 'Moodle Premium Partner · Bogotá, Colombia'),
+    since: '2026-12',
+  },
+  pipeline: [
+    { label: L('INTERFAZ', 'INTERFACE'), sub: 'React · Next.js' },
+    { label: 'API', sub: 'Node.js · REST' },
+    { label: L('DATOS', 'DATA'), sub: 'Postgres · Mongo' },
+    { label: L('DESPLIEGUE', 'DEPLOY'), sub: 'Docker · CI/CD' },
+  ],
+  focus: [
+    { icon: 'cart', label: L('E-commerce con pagos', 'E-commerce + payments') },
+    { icon: 'search', label: L('SEO técnico 100/100', 'Technical SEO 100/100') },
+    { icon: 'code', label: L('APIs REST', 'REST APIs') },
+    { icon: 'chip', label: L('Agentes de IA local', 'Local AI agents') },
+  ],
+  languages: [
+    { name: L('Español', 'Spanish'), level: L('Nativo', 'Native'), steps: 6 },
+    { name: L('Inglés', 'English'), level: L('B1 · lectura técnica', 'B1 · technical reading'), steps: 3 },
+  ],
+  studies: [
+    {
+      key: L('FORMACIÓN', 'EDUCATION'),
+      title: L('Ingeniería de Software', 'Software Engineering'),
+      sub: L(
+        'Politécnico Grancolombiano · requisitos culminados (oct. 2026)',
+        'Politécnico Grancolombiano · requirements completed (Oct 2026)',
+      ),
+    },
+    {
+      key: L('BASE', 'FOUNDATION'),
+      title: L('Tecnólogo ADSI', 'Systems Analysis Technologist'),
+      sub: L('SENA · 2022 · +100 cursos de desarrollo', 'SENA · 2022 · 100+ development courses'),
+    },
+  ],
+
   boot: [
     { tag: 'run', text: L('init perfil --user omarhernandezrey', 'init profile --user omarhernandezrey') },
     { tag: 'ok', text: 'stack: react · next.js · typescript · node.js' },
