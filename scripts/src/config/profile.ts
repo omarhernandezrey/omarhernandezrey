@@ -67,13 +67,14 @@ export type ProjectStatus = 'live' | 'building' | 'done';
 
 interface RawProject {
   readonly id: string;
-  /** Ilustración animada de la tarjeta (ver cards/project-art.ts). */
+  /** Escena animada de la tarjeta (ver cards/project-scene.ts). */
   readonly art: 'shop' | 'voice' | 'api' | 'services';
   readonly name: Text;
   readonly kind: Text;
   readonly period: Text;
   readonly description: Text;
-  readonly metric: { readonly value: Text; readonly label: Text };
+  /** Tres cifras propias del proyecto, comprobables en su repositorio. */
+  readonly facts: readonly { readonly value: Text; readonly label: Text }[];
   readonly tags: readonly Text[];
   readonly status: ProjectStatus;
   readonly repo: string;
@@ -325,7 +326,11 @@ const raw = {
         'Pagos reales con Wompi, PWA en Next.js y app en React Native sobre una API REST en Express, Prisma, PostgreSQL y Redis. CI/CD en GitHub Actions, Jenkins y CircleCI.',
         'Real payments with Wompi, a Next.js PWA and a React Native app on a REST API built with Express, Prisma, PostgreSQL and Redis. CI/CD on GitHub Actions, Jenkins and CircleCI.',
       ),
-      metric: { value: '101', label: L('pruebas automatizadas', 'automated tests') },
+      facts: [
+        { value: '101', label: L('pruebas automatizadas', 'automated tests') },
+        { value: '4', label: L('medios de pago', 'payment methods') },
+        { value: '3', label: L('sistemas de CI', 'CI systems') },
+      ],
       tags: ['Next.js', 'React Native', 'Express', 'PostgreSQL', 'Redis'],
       status: 'done',
       repo: 'https://github.com/omarhernandezrey/FlexiCommerce',
@@ -340,7 +345,11 @@ const raw = {
         'Agente conversacional en Python que ejecuta acciones en el sistema eligiendo herramientas de forma autónoma, con LLM local y memoria semántica.',
         'Conversational agent in Python that acts on the system by choosing its own tools, with a local LLM and semantic memory.',
       ),
-      metric: { value: L('1.827', '1,827'), label: L('pruebas en CI', 'tests in CI') },
+      facts: [
+        { value: L('1.827', '1,827'), label: L('pruebas en CI', 'tests in CI') },
+        { value: '32', label: L('herramientas del agente', 'agent tools') },
+        { value: '4', label: L('capas en cascada', 'cascade layers') },
+      ],
       tags: ['Python', L('LLM local', 'Local LLM'), L('Memoria semántica', 'Semantic memory'), 'Linux'],
       status: 'building',
       repo: 'https://github.com/omarhernandezrey/Jarvis',
@@ -355,7 +364,11 @@ const raw = {
         'Next.js y TypeScript con panel administrativo protegido con JWT, rate limiting y documentación OpenAPI publicada automáticamente con GitHub Actions.',
         'Next.js and TypeScript with a JWT-protected admin panel, rate limiting and OpenAPI docs published automatically with GitHub Actions.',
       ),
-      metric: { value: 'API', label: L('pública documentada', 'public and documented') },
+      facts: [
+        { value: '31', label: L('rutas de API', 'API routes') },
+        { value: '4', label: L('modos de búsqueda', 'search modes') },
+        { value: '2', label: L('extensiones oficiales', 'official extensions') },
+      ],
       tags: ['Next.js', 'TypeScript', 'JWT', 'OpenAPI'],
       status: 'live',
       repo: 'https://github.com/omarhernandezrey/diccionario-dev',
@@ -371,7 +384,11 @@ const raw = {
         'Dos microservicios en Java 21 y Spring Boot 3 con PostgreSQL y Docker Compose, tolerantes a fallos con Resilience4j y autenticación por API key.',
         'Two microservices in Java 21 and Spring Boot 3 with PostgreSQL and Docker Compose, fault tolerant with Resilience4j and API key authentication.',
       ),
-      metric: { value: '2', label: L('servicios tolerantes a fallos', 'fault-tolerant services') },
+      facts: [
+        { value: '2', label: L('servicios independientes', 'independent services') },
+        { value: '3', label: L('defensas ante fallos', 'failure safeguards') },
+        { value: '2', label: L('bases PostgreSQL', 'PostgreSQL databases') },
+      ],
       tags: ['Java 21', 'Spring Boot 3', 'Docker', 'Resilience4j'],
       status: 'done',
       repo: 'https://github.com/omarhernandezrey/linktic-backend',

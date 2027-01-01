@@ -38,11 +38,19 @@
 <picture><source media="(max-width: 767px)" srcset="./assets/generated/divider-proyectos-m.svg"><source media="(prefers-color-scheme: dark)" srcset="./assets/generated/divider-proyectos-dark.svg"><img src="./assets/generated/divider-proyectos-light.svg" width="100%" alt="04 · PROYECTOS"></picture>
 
 <p align="center">
-<a href="https://github.com/omarhernandezrey/FlexiCommerce"><picture><source media="(max-width: 767px)" srcset="./assets/generated/project-1-m.svg"><source media="(prefers-color-scheme: dark)" srcset="./assets/generated/project-1-dark.svg"><img src="./assets/generated/project-1-light.svg" width="49%" alt="FlexiCommerce — E-commerce full stack · web + móvil. 101 pruebas automatizadas."></picture></a> <a href="https://github.com/omarhernandezrey/Jarvis"><picture><source media="(max-width: 767px)" srcset="./assets/generated/project-2-m.svg"><source media="(prefers-color-scheme: dark)" srcset="./assets/generated/project-2-dark.svg"><img src="./assets/generated/project-2-light.svg" width="49%" alt="JARVIS Local — Asistente de IA por voz · 100% local. 1.827 pruebas en CI."></picture></a>
+<a href="https://github.com/omarhernandezrey/FlexiCommerce"><picture><source media="(max-width: 767px)" srcset="./assets/generated/project-1-m.svg"><source media="(prefers-color-scheme: dark)" srcset="./assets/generated/project-1-dark.svg"><img src="./assets/generated/project-1-light.svg" width="100%" alt="FlexiCommerce — E-commerce full stack · web + móvil. 101 pruebas automatizadas, 4 medios de pago, 3 sistemas de CI."></picture></a>
 </p>
 
 <p align="center">
-<a href="https://github.com/omarhernandezrey/diccionario-dev"><picture><source media="(max-width: 767px)" srcset="./assets/generated/project-3-m.svg"><source media="(prefers-color-scheme: dark)" srcset="./assets/generated/project-3-dark.svg"><img src="./assets/generated/project-3-light.svg" width="49%" alt="Diccionario Dev — Plataforma técnica con API pública. API pública documentada."></picture></a> <a href="https://github.com/omarhernandezrey/linktic-backend"><picture><source media="(max-width: 767px)" srcset="./assets/generated/project-4-m.svg"><source media="(prefers-color-scheme: dark)" srcset="./assets/generated/project-4-dark.svg"><img src="./assets/generated/project-4-light.svg" width="49%" alt="Microservicios — Productos e inventario · backend distribuido. 2 servicios tolerantes a fallos."></picture></a>
+<a href="https://github.com/omarhernandezrey/Jarvis"><picture><source media="(max-width: 767px)" srcset="./assets/generated/project-2-m.svg"><source media="(prefers-color-scheme: dark)" srcset="./assets/generated/project-2-dark.svg"><img src="./assets/generated/project-2-light.svg" width="100%" alt="JARVIS Local — Asistente de IA por voz · 100% local. 1.827 pruebas en CI, 32 herramientas del agente, 4 capas en cascada."></picture></a>
+</p>
+
+<p align="center">
+<a href="https://github.com/omarhernandezrey/diccionario-dev"><picture><source media="(max-width: 767px)" srcset="./assets/generated/project-3-m.svg"><source media="(prefers-color-scheme: dark)" srcset="./assets/generated/project-3-dark.svg"><img src="./assets/generated/project-3-light.svg" width="100%" alt="Diccionario Dev — Plataforma técnica con API pública. 31 rutas de API, 4 modos de búsqueda, 2 extensiones oficiales."></picture></a>
+</p>
+
+<p align="center">
+<a href="https://github.com/omarhernandezrey/linktic-backend"><picture><source media="(max-width: 767px)" srcset="./assets/generated/project-4-m.svg"><source media="(prefers-color-scheme: dark)" srcset="./assets/generated/project-4-dark.svg"><img src="./assets/generated/project-4-light.svg" width="100%" alt="Microservicios — Productos e inventario · backend distribuido. 2 servicios independientes, 3 defensas ante fallos, 2 bases PostgreSQL."></picture></a>
 </p>
 
 <p align="center">

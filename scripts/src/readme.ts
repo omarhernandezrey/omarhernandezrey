@@ -82,8 +82,7 @@ export function renderReadme(p: Profile, ui: Ui, lang: Lang): string {
     picture({
       dir,
       name: `project-${i + 1}`,
-      alt: `${pr.name} — ${pr.kind}. ${pr.metric.value} ${pr.metric.label}.`,
-      width: '49%',
+      alt: `${pr.name} — ${pr.kind}. ${pr.facts.map((f) => `${f.value} ${f.label}`).join(', ')}.`,
       href: pr.repo,
     }),
   );
@@ -138,7 +137,7 @@ ${divider('stack')}
 ${picture({ dir, name: 'stack', alt: ui.readme.stackAlt })}
 
 ${divider('proyectos')}
-${rows(projects, 2)}
+${rows(projects, 1)}
 
 ${rows(live, 2)}
 
